@@ -73,9 +73,9 @@ def ask(
             for k, v in result['metrics'].items():
                 console.print(f"      [dim white]{k}:[/dim white] [#a855f7]{v}[/#a855f7]")
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         rprint(typer.style(f"Query failed: {e}", fg=typer.colors.RED))
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
 
 if __name__ == "__main__":
     app()

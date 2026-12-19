@@ -49,7 +49,7 @@ class Planner:
             raw = generate_response(messages, self.model, self.config, stream=False)
             return self._parse_response(raw, query)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - agent degrades to direct plan on LLM failure
             logger.warning(f"Planner failed, falling back to direct: {e}")
             return {"sub_queries": [query], "strategy": "direct"}
 

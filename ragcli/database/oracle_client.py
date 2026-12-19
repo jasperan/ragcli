@@ -82,7 +82,7 @@ class OracleClient:
 
         except oracledb.Error as e:
             conn.rollback()
-            raise Exception(f"Failed to initialize database: {e}")
+            raise Exception(f"Failed to initialize database: {e}") from e
         finally:
             cursor.close()
             conn.close()

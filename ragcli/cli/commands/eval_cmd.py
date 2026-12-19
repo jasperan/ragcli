@@ -32,9 +32,9 @@ def synthetic(
         # Note: Full synthetic evaluation requires generate + run pipeline
         # which needs the RAG engine to be running. For now, just create the run.
         console.print("[yellow]Run created. Use API to trigger full evaluation pipeline.[/]")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Evaluation failed: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()
@@ -54,9 +54,9 @@ def replay():
         run_id = runner.create_run("replay")
         console.print(f"[green]Created replay run:[/] {run_id}")
         console.print("[yellow]Replay scoring requires pipeline execution. Use API for full replay.[/]")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Replay failed: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()
@@ -87,9 +87,9 @@ def report(
         report_data = reporter.generate_report(run_id)
         text = reporter.format_report_text(report_data)
         console.print(text)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Report failed: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()
@@ -135,9 +135,9 @@ def runs(
             )
 
         console.print(table)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Failed to list runs: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()

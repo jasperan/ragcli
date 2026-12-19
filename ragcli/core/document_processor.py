@@ -38,8 +38,8 @@ def preprocess_document(file_path: str, config: dict, conn=None) -> tuple[str, b
                 text = "\n".join([doc.page_content for doc in docs])
                 return text, False # Assuming Oracle Loader handles OCR if needed but returns text, or we set OCR flag to False/True based on what it did.
                 # If Oracle Loader fails or is not appropriate, fallback.
-        except Exception:
-            pass  # Fallback to local processing
+        except Exception:  # noqa: BLE001 - optional Oracle AI loader falls back to local processing
+            pass
 
     file_format = path.suffix.lstrip('.').lower()
     if file_format not in config['documents']['supported_formats']:
@@ -95,7 +95,7 @@ def chunk_text(text: str, config: dict, progress_callback=None, conn=None) -> Li
             # We still need token counts for metadata
             try:
                 enc = tiktoken.get_encoding("cl100k_base")
-            except Exception:
+            except (ValueError, OSError):
                 enc = None
 
             for chunk_str in chunks_text:
@@ -111,13 +111,13 @@ def chunk_text(text: str, config: dict, progress_callback=None, conn=None) -> Li
 
             return processed_chunks
 
-        except Exception:
-            pass  # Fallback to local chunking
+        except Exception:  # noqa: BLE001 - optional Oracle AI splitter falls back to local chunking
+            pass
 
     # Use tiktoken for accurate token counting (GPT-based)
     try:
         enc = tiktoken.get_encoding("cl100k_base")  # GPT-3.5/4 encoding
-    except Exception:
+    except (ValueError, OSError):
         # Fallback to simple word count if tiktoken fails
         enc = None
 

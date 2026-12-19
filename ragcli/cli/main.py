@@ -3,6 +3,8 @@
 import sys
 import os
 import typer
+import questionary
+from questionary import Style
 from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Prompt, Confirm, IntPrompt
@@ -24,6 +26,7 @@ from .commands.query import ask as ask_cmd
 from .commands.documents import list_docs, delete as delete_doc
 from .commands.visualize import visualize as visualize_cmd
 from .commands.db import init as db_init, browse as db_browse, query as db_query, stats as db_stats
+from .commands.status import status as status_cmd
 
 app = typer.Typer()
 console = Console()
@@ -39,8 +42,6 @@ app.add_typer(eval_app, name="eval")
 app.add_typer(sync_app, name="sync")
 
 # Expose commands directly
-from .commands.status import status as status_cmd
-
 app.command(name="upload")(upload_cmd)
 app.command(name="ask")(ask_cmd)
 app.command(name="status")(status_cmd)
@@ -63,9 +64,6 @@ def init_db():
     """Alias for db init."""
     from .commands.db import init
     init()
-
-import questionary
-from questionary import Style
 
 # Premium Gemini-style color palette
 GEMINI_STYLE = Style([
@@ -133,7 +131,7 @@ def menu_documents():
             if Confirm.ask(f"   Confirm destruction of {doc_id}?", default=False):
                 try:
                     delete_doc(doc_id)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                     console.print(f"   [red]Failure: {e}[/red]")
             input("\n   [Press Enter to return]")
 
@@ -164,7 +162,7 @@ def menu_db():
             if Confirm.ask("   This will re-initialize core schemas. Continue?", default=True):
                 try:
                     db_init()
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                     console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
         elif choice == "2":
@@ -177,20 +175,20 @@ def menu_db():
             limit = IntPrompt.ask("   Row limit", default=20)
             try:
                 db_browse(table=table, limit=limit, offset=0)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                 console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
         elif choice == "3":
             sql = Prompt.ask("   SQL Input")
             try:
                 db_query(sql=sql, format="table")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                 console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
         elif choice == "4":
             try:
                 db_stats()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                 console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
 
@@ -220,14 +218,14 @@ def menu_visualize():
         query = Prompt.ask("   Enter text to visualize")
         try:
             visualize_cmd(query=query, type="chain")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
             console.print(f"   [red]Error: {e}[/red]")
         input("\n   [Press Enter to return]")
     elif choice == "2":
         query = Prompt.ask("   Enter query for similarity search")
         try:
             visual_query_cmd(query=query, top_k=5)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
             console.print(f"   [red]Error: {e}[/red]")
         input("\n   [Press Enter to return]")
 
@@ -281,7 +279,7 @@ def run_repl():
             elif choice == "7":
                 menu_oracle_tests()
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
             console.print(f"\n   [bold red]Critical Anomaly Detected:[/bold red] {e}")
             input("\n   [Press Enter to return]")
 
@@ -315,7 +313,7 @@ def menu_oracle_tests():
             file_path = Prompt.ask("   Source document path")
             try:
                 loader(file_path=file_path)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                 console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
         elif choice == "2":
@@ -324,32 +322,32 @@ def menu_oracle_tests():
             if os.path.exists(text_input):
                  try:
                     splitter(text=None, file_path=text_input)
-                 except Exception as e:
+                 except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                     console.print(f"   [red]Error: {e}[/red]")
             else:
                  try:
                     splitter(text=text_input, file_path=None)
-                 except Exception as e:
+                 except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                     console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
         elif choice == "3":
             text = Prompt.ask("   Target summary text")
             try:
                 summary(text=text)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                 console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
         elif choice == "4":
             text = Prompt.ask("   Sample text for vectorization")
             try:
                 embedding(text=text)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                 console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
         elif choice == "5":
             try:
                 test_all()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - REPL loop survives subcommand failures
                 console.print(f"   [red]Error: {e}[/red]")
             input("\n   [Press Enter to return]")
 

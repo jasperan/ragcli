@@ -33,8 +33,8 @@ def validate_file_path(file_path: str, config: Optional[dict] = None) -> Path:
 
     try:
         path = Path(file_path)
-    except Exception as e:
-        raise ValidationError(f"Invalid path format: {e}", "file_path")
+    except (TypeError, ValueError) as e:
+        raise ValidationError(f"Invalid path format: {e}", "file_path") from e
 
     if not path.exists():
         raise ValidationError("File does not exist", "file_path")

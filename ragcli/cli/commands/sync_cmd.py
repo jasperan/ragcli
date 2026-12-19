@@ -40,9 +40,9 @@ def add(
         if pattern:
             console.print(f"  Pattern: {pattern}")
         console.print(f"  Interval: {interval}s")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Failed to add sync source: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()
@@ -84,9 +84,9 @@ def list_sources():
             )
 
         console.print(table)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Failed to list sources: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()
@@ -107,9 +107,9 @@ def status():
         console.print(f"  Total sources: {sync_status.get('total_sources', 0)}")
         console.print(f"  Enabled sources: {sync_status.get('enabled_sources', 0)}")
         console.print(f"  Recent events: {sync_status.get('recent_event_count', 0)}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Failed to get sync status: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()
@@ -128,9 +128,9 @@ def remove(
         scheduler = SyncScheduler(conn, config.get('sync', {}))
         scheduler.remove_source(source_id)
         console.print(f"[green]Removed sync source:[/] {source_id}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Failed to remove source: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()
@@ -174,9 +174,9 @@ def events(
             )
 
         console.print(table)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Failed to list events: {e}[/]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         conn.close()
         client.close()

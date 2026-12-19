@@ -15,7 +15,7 @@ from ragcli.core.rag_engine import upload_document, ask_query
 from ragcli.core.document_processor import preprocess_document, chunk_text
 from ragcli.visualization.embedding_space import create_2d_embedding_plot
 from ragcli.visualization.similarity_heatmap import create_similarity_heatmap
-from ragcli.utils.validators import validate_file_path, validate_query_text
+from ragcli.utils.validators import ValidationError, validate_file_path, validate_query_text
 from ragcli.utils.metrics import record_query_metrics, get_metrics_collector
 
 
@@ -147,7 +147,7 @@ class TestValidation:
 
     def test_validate_file_path_invalid(self, mock_config):
         """Test invalid file validation."""
-        with pytest.raises(Exception):  # ValidationError
+        with pytest.raises(ValidationError):
             validate_file_path("nonexistent.txt", mock_config)
 
     def test_validate_query_text(self):
@@ -157,7 +157,7 @@ class TestValidation:
 
     def test_validate_query_empty(self):
         """Test empty query validation."""
-        with pytest.raises(Exception):  # ValidationError
+        with pytest.raises(ValidationError):
             validate_query_text("")
 
 
@@ -315,7 +315,7 @@ def test_full_pipeline_integration(sample_files, mock_config, mock_db):
     with patch('ragcli.core.rag_engine.generate_embedding') as mock_emb, \
          patch('ragcli.core.rag_engine.generate_response') as mock_gen, \
          patch('ragcli.core.rag_engine._search_chunks_internal') as mock_search, \
-         patch('ragcli.core.rag_engine.log_query') as mock_log:
+         patch('ragcli.core.rag_engine.log_query'):
 
         mock_emb.return_value = [0.1] * 768
         mock_search.return_value = {

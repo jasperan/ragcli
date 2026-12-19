@@ -1,6 +1,7 @@
 """Visualization commands for ragcli CLI."""
 
 import typer
+import oracledb
 from rich.console import Console
 from rich.table import Table
 from rich import print as rprint
@@ -83,17 +84,21 @@ def visualize(
 
     except ImportError:
         console.print("[red]langchain-oracledb is required for Oracle AI visualization.[/red]")
-        raise typer.Exit(1)
-    except Exception as e:
+        raise typer.Exit(1) from None
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Visualization error: {e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         if conn:
-            try: conn.close()
-            except Exception: pass
+            try:
+                conn.close()
+            except oracledb.Error:
+                pass
         if client:
-            try: client.close()
-            except Exception: pass
+            try:
+                client.close()
+            except oracledb.Error:
+                pass
 
 
 @app.command()
@@ -173,17 +178,21 @@ def visual_query(
 
     except ImportError:
         console.print("[red]langchain-oracledb is required for Oracle AI visualization.[/red]")
-        raise typer.Exit(1)
-    except Exception as e:
+        raise typer.Exit(1) from None
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Visual query error: {e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
         if conn:
-            try: conn.close()
-            except Exception: pass
+            try:
+                conn.close()
+            except oracledb.Error:
+                pass
         if client:
-            try: client.close()
-            except Exception: pass
+            try:
+                client.close()
+            except oracledb.Error:
+                pass
 
 
 if __name__ == "__main__":

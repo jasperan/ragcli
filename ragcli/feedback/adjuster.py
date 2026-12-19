@@ -52,7 +52,7 @@ class WeightAdjuster:
         )
 
         params = {"factor": factor}
-        for name, cid in zip(bind_names, chunk_ids):
+        for name, cid in zip(bind_names, chunk_ids, strict=True):
             params[name] = cid
 
         with self.conn.cursor() as cursor:
@@ -83,7 +83,7 @@ class WeightAdjuster:
         )
 
         params = {"factor": factor}
-        for name, cid in zip(bind_names, chunk_ids):
+        for name, cid in zip(bind_names, chunk_ids, strict=True):
             params[name] = cid
 
         with self.conn.cursor() as cursor:

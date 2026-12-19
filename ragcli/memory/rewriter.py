@@ -52,6 +52,6 @@ class QueryRewriter:
         try:
             result = generate_response(messages, self.model, self.config, stream=False)
             return result.strip() if result else query
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - rewrite degrades to original query
             logger.error(f"Query rewrite failed, using original: {e}")
             return query

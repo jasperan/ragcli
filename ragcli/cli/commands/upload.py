@@ -64,7 +64,7 @@ def add(
                     metadata = upload_document_with_progress(str(file), config, progress)
                     if verbose:
                         console.print(f"   [bold #4caf50]✓[/bold #4caf50] [dim]{file.name}[/dim]")
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - batch loop survives per-file failures
                     console.print(f"   [bold red]✗[/bold red] [dim]{file.name}: {e}[/dim]")
                 progress.advance(overall_task)
 
@@ -115,9 +115,9 @@ def add(
                 for k, v in metadata.items():
                     console.print(f"      [dim white]{k}:[/dim white] [#a855f7]{v}[/#a855f7]")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - CLI command failure boundary
             console.print(f"[bold red]✗ Upload failed:[/bold red] {e}")
-            raise typer.Exit(1)
+            raise typer.Exit(1) from e
 
 if __name__ == "__main__":
     app()

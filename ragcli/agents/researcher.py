@@ -28,7 +28,7 @@ class Researcher:
             evidence = self._format_evidence(raw_chunks)
             return {"evidence": evidence, "graph_paths": []}
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - search_func is arbitrary; degrades to empty evidence
             logger.warning(f"Researcher search failed for '{sub_query}': {e}")
             return {"evidence": [], "graph_paths": []}
 

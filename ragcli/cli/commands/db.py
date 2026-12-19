@@ -135,12 +135,14 @@ def browse(
         if pagination_info:
             console.print("\n[dim]" + " | ".join(pagination_info) + "[/dim]")
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Error browsing table: {e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
 
@@ -191,7 +193,7 @@ def query(
             import json
             result = []
             for row in rows:
-                result.append(dict(zip(columns, row)))
+                result.append(dict(zip(columns, row, strict=False)))
             console.print(json.dumps(result, indent=2, default=str))
 
         elif format == "csv":
@@ -202,12 +204,14 @@ def query(
             writer.writerow(columns)
             writer.writerows(rows)
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Query execution failed: {e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
 
@@ -247,16 +251,18 @@ def stats():
                     size_info = "-"
 
                 stats_table.add_row(table, f"{count:,}", size_info)
-            except Exception:
+            except Exception:  # noqa: BLE001 - per-table stats loop survives missing tables
                 stats_table.add_row(table, "N/A", "Table may not exist")
 
         console.print(stats_table)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Error getting stats: {e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
 

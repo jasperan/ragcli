@@ -15,10 +15,11 @@ from urllib.parse import urlparse
 
 import requests
 import typer
+import yaml
 from rich.console import Console
 from rich.table import Table
 
-from ragcli.config.config_manager import load_config
+from ragcli.config.config_manager import ConfigValidationError, load_config
 
 console = Console()
 
@@ -94,7 +95,7 @@ def _load_config_row(rows: list[dict[str, str]]) -> tuple[Optional[dict[str, Any
 
     try:
         config = load_config()
-    except Exception as exc:
+    except (OSError, yaml.YAMLError, ConfigValidationError) as exc:
         _add_row(rows, "config", "fail", f"{detail}; load failed: {exc}", "Fix config.yaml and rerun ragcli doctor")
         return None, None
 
@@ -109,7 +110,7 @@ def _check_ollama(rows: list[dict[str, str]], config: dict[str, Any]) -> None:
         response = requests.get(f"{endpoint}/api/tags", timeout=2)
         response.raise_for_status()
         models = response.json().get("models", [])
-    except Exception as exc:
+    except (requests.RequestException, ValueError) as exc:
         _add_row(rows, "ollama", "fail", f"{endpoint} is not reachable: {exc}", "Start Ollama with `ollama serve`")
         return
 
@@ -161,7 +162,7 @@ def _check_oracle(rows: list[dict[str, str]], config: dict[str, Any]) -> None:
 
     try:
         import oracledb
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - optional-import fallback for oracledb
         _add_row(rows, "oracle auth", "warn", f"python-oracledb is unavailable: {exc}", "Install ragcli runtime dependencies")
         return
 
@@ -180,7 +181,7 @@ def _check_oracle(rows: list[dict[str, str]], config: dict[str, Any]) -> None:
                 cursor.close()
         finally:
             conn.close()
-    except Exception as exc:
+    except oracledb.Error as exc:
         _add_row(rows, "oracle auth", "fail", f"{username}@{dsn} failed from {source}: {exc}", "Check ORACLE_USERNAME, ORACLE_PASSWORD, and ORACLE_DSN")
         return
 
@@ -201,7 +202,7 @@ def _check_docker(rows: list[dict[str, str]]) -> None:
             capture_output=True,
             timeout=3,
         )
-    except Exception as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         _add_row(rows, "docker", "warn", f"Docker found but compose check failed: {exc}")
         return
 

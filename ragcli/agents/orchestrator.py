@@ -11,6 +11,11 @@ from ..utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def _empty_search(_query: str) -> List[Dict[str, Any]]:
+    """No-op search used when no search function is provided."""
+    return []
+
+
 class AgentOrchestrator:
     def __init__(self, config: dict):
         self.config = config
@@ -36,7 +41,7 @@ class AgentOrchestrator:
 
             # Step 2: Research each sub-query
             if search_func is None:
-                search_func = lambda q: []
+                search_func = _empty_search
 
             all_evidence: List[Dict[str, Any]] = []
             for sq in plan["sub_queries"]:
@@ -65,7 +70,7 @@ class AgentOrchestrator:
                 "trace": trace,
             }
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - pipeline must always return an answer
             logger.error(f"Orchestrator pipeline failed, falling back: {e}")
             return self._fallback(query, search_func, trace)
 
@@ -84,7 +89,7 @@ class AgentOrchestrator:
                     }
                     for c in raw
                 ]
-            except Exception:
+            except Exception:  # noqa: BLE001 - fallback must survive arbitrary search callables
                 pass
 
         context = "\n".join(e.get("text", "") for e in evidence)

@@ -11,7 +11,7 @@ logger = get_logger(__name__)
 def list_available_models(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Query Ollama API to list all available models.
-    
+
     Returns:
         Dict with 'models' list containing model information
     """
@@ -28,7 +28,7 @@ def list_available_models(config: Optional[Dict[str, Any]] = None) -> Dict[str, 
         )
         response.raise_for_status()
         return response.json()
-    except Exception as e:
+    except (requests.RequestException, ValueError) as e:
         logger.error(f"Failed to list Ollama models: {e}")
         return {"models": []}
 
@@ -36,11 +36,11 @@ def list_available_models(config: Optional[Dict[str, Any]] = None) -> Dict[str, 
 def get_model_info(model_name: str, config: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
     """
     Get detailed information about a specific model.
-    
+
     Args:
         model_name: Name of the model to query
         config: Configuration dict
-    
+
     Returns:
         Model information dict or None if not found
     """
@@ -56,11 +56,11 @@ def get_model_info(model_name: str, config: Optional[Dict[str, Any]] = None) -> 
 def validate_model(model_name: str, config: Optional[Dict[str, Any]] = None) -> bool:
     """
     Check if a model exists in Ollama.
-    
+
     Args:
         model_name: Name of the model to validate
         config: Configuration dict
-    
+
     Returns:
         True if model exists, False otherwise
     """
@@ -71,7 +71,7 @@ def validate_model(model_name: str, config: Optional[Dict[str, Any]] = None) -> 
 def get_embedding_models(config: Optional[Dict[str, Any]] = None) -> List[str]:
     """
     Get list of available embedding models.
-    
+
     Returns:
         List of embedding model names
     """
@@ -90,7 +90,7 @@ def get_embedding_models(config: Optional[Dict[str, Any]] = None) -> List[str]:
 def get_chat_models(config: Optional[Dict[str, Any]] = None) -> List[str]:
     """
     Get list of available chat/completion models.
-    
+
     Returns:
         List of chat model names
     """
@@ -109,13 +109,13 @@ def get_chat_models(config: Optional[Dict[str, Any]] = None) -> List[str]:
 def auto_select_embedding_model(config: Optional[Dict[str, Any]] = None) -> Optional[str]:
     """
     Auto-select best available embedding model.
-    
+
     Preference order:
     1. nomic-embed-text (recommended)
     2. all-minilm
     3. mxbai-embed-large
     4. Any other embedding model
-    
+
     Returns:
         Model name or None if no embedding models available
     """
@@ -150,13 +150,13 @@ def auto_select_embedding_model(config: Optional[Dict[str, Any]] = None) -> Opti
 def auto_select_chat_model(config: Optional[Dict[str, Any]] = None) -> Optional[str]:
     """
     Auto-select best available chat model.
-    
+
     Preference order:
     1. Configured model (if available)
     2. deepseek variants
     3. llama3 variants
     4. Any other chat model
-    
+
     Returns:
         Model name or None if no chat models available
     """
@@ -195,7 +195,7 @@ def auto_select_chat_model(config: Optional[Dict[str, Any]] = None) -> Optional[
 def validate_config_models(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Validate that configured models exist in Ollama.
-    
+
     Returns:
         Dict with validation results and warnings
     """
