@@ -18,7 +18,7 @@ _SQL_STATEMENT = re.compile(r"\s*(SELECT|INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER
 # each fragment is a bind-placeholder list, an int, a config-validated value or a whitelisted identifier.
 # A new site fails the test until a reviewer confirms no caller-controlled text reaches it.
 REVIEWED_DYNAMIC_SQL = {
-    ("ragcli/api/server.py", "get_entity_neighbors", ("placeholders",)),
+    ("ragcli/api/knowledge.py", "get_entity_neighbors", ("placeholders",)),
     ("ragcli/cli/commands/db.py", "browse", ("table",)),
     ("ragcli/cli/commands/db.py", "browse", ("limit", "offset", "table")),
     ("ragcli/cli/commands/db.py", "stats", ("table",)),

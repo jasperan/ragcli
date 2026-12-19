@@ -2,39 +2,9 @@
 
 import os
 import subprocess
-import pytest
 import time
 from pathlib import Path
-from unittest.mock import patch, MagicMock
-from fastapi.testclient import TestClient
-
-
-@pytest.fixture
-def client():
-    """Create a test client with mocked DB."""
-    with patch('ragcli.api.server.load_config') as mock_cfg:
-        mock_cfg.return_value = {
-            'documents': {
-                'chunk_size': 1000, 'chunk_overlap_percentage': 10,
-                'supported_formats': ['txt', 'md', 'pdf'], 'max_file_size_mb': 1,
-            },
-            'ollama': {
-                'embedding_model': 'nomic-embed-text', 'chat_model': 'gemma3',
-                'endpoint': 'http://localhost:11434', 'timeout': 30,
-            },
-            'rag': {'top_k': 5, 'min_similarity_score': 0.5},
-            'vector_index': {'dimension': 768},
-            'api': {
-                'host': '0.0.0.0', 'port': 8000,
-                'cors_origins': ['http://localhost:5173'],
-                'enable_swagger': True,
-            },
-        }
-        # Re-import to get fresh app with mocked config
-        import importlib
-        import ragcli.api.server as srv
-        importlib.reload(srv)
-        yield TestClient(srv.app)
+from unittest.mock import MagicMock
 
 
 # ---------------------------------------------------------------------------
@@ -43,21 +13,21 @@ def client():
 
 class TestTokenBucket:
     def test_allows_within_burst(self):
-        from ragcli.api.server import _TokenBucket
+        from ragcli.api.deps import _TokenBucket
         bucket = _TokenBucket(rate=1, burst=3)
         assert bucket.allow("ip1")
         assert bucket.allow("ip1")
         assert bucket.allow("ip1")
 
     def test_blocks_after_burst_exhausted(self):
-        from ragcli.api.server import _TokenBucket
+        from ragcli.api.deps import _TokenBucket
         bucket = _TokenBucket(rate=0.001, burst=2)  # very slow refill
         assert bucket.allow("ip1")
         assert bucket.allow("ip1")
         assert not bucket.allow("ip1")  # burst exhausted
 
     def test_refills_over_time(self):
-        from ragcli.api.server import _TokenBucket
+        from ragcli.api.deps import _TokenBucket
         bucket = _TokenBucket(rate=100, burst=2)  # fast refill
         bucket.allow("ip1")
         bucket.allow("ip1")
@@ -65,7 +35,7 @@ class TestTokenBucket:
         assert bucket.allow("ip1")
 
     def test_separate_keys(self):
-        from ragcli.api.server import _TokenBucket
+        from ragcli.api.deps import _TokenBucket
         bucket = _TokenBucket(rate=0.001, burst=1)
         assert bucket.allow("ip1")
         assert not bucket.allow("ip1")
@@ -146,18 +116,15 @@ class TestCORSDefaults:
 
     def test_missing_cors_config_uses_safe_defaults(self):
         """Missing CORS config should not fall back to wildcard origins."""
-        with patch('ragcli.api.server.load_config') as mock_cfg:
-            mock_cfg.return_value = {
-                'documents': {'max_file_size_mb': 1},
-                'ollama': {'endpoint': 'http://localhost:11434'},
-                'api': {'enable_swagger': True},
-            }
-            import importlib
-            import ragcli.api.server as srv
-            importlib.reload(srv)
+        from ragcli.api.server import create_app
+        app = create_app({
+            'documents': {'max_file_size_mb': 1},
+            'ollama': {'endpoint': 'http://localhost:11434'},
+            'api': {'enable_swagger': True},
+        })
 
-            cors = next(m for m in srv.app.user_middleware if m.cls.__name__ == "CORSMiddleware")
-            assert "*" not in cors.kwargs["allow_origins"]
+        cors = next(m for m in app.user_middleware if m.cls.__name__ == "CORSMiddleware")
+        assert "*" not in cors.kwargs["allow_origins"]
 
 
 # ---------------------------------------------------------------------------
@@ -188,15 +155,16 @@ class TestAPIInputValidation:
 
     def test_delete_nonexistent_doc(self, client):
         """Deleting a non-existent doc should 404 or 500, not crash."""
-        with patch('ragcli.api.server.get_db_client') as mock_db:
-            mock_conn = MagicMock()
-            mock_cursor = MagicMock()
-            mock_cursor.fetchone.return_value = None  # doc not found
-            mock_conn.cursor.return_value.__enter__ = MagicMock(return_value=mock_cursor)
-            mock_conn.cursor.return_value.__exit__ = MagicMock(return_value=False)
-            mock_db.return_value.get_connection.return_value = mock_conn
-            response = client.delete("/api/documents/not-a-real-id")
-            assert response.status_code == 404
+        mock_client = MagicMock()
+        mock_conn = MagicMock()
+        mock_cursor = MagicMock()
+        mock_cursor.fetchone.return_value = None  # doc not found
+        mock_conn.cursor.return_value.__enter__ = MagicMock(return_value=mock_cursor)
+        mock_conn.cursor.return_value.__exit__ = MagicMock(return_value=False)
+        mock_client.get_connection.return_value = mock_conn
+        client.app.state.db_client = mock_client
+        response = client.delete("/api/documents/not-a-real-id")
+        assert response.status_code == 404
 
     def test_negative_pagination(self, client):
         """Negative offset/limit should be rejected by FastAPI validation."""
