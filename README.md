@@ -7,11 +7,12 @@
 [![Ollama](https://img.shields.io/badge/LLM-Ollama-000000.svg?style=for-the-badge&logo=ollama&logoColor=white)](https://ollama.com/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688.svg?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Rust TUI](https://img.shields.io/badge/TUI-Rust_ratatui-DEA584.svg?style=for-the-badge&logo=rust&logoColor=white)](https://ratatui.rs/)
+[![Go TUI](https://img.shields.io/badge/TUI-Go_Bubble_Tea-00ADD8.svg?style=for-the-badge&logo=go&logoColor=white)](https://github.com/charmbracelet/bubbletea)
 [![React](https://img.shields.io/badge/React-61DAFB.svg?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![PyPI](https://img.shields.io/badge/PyPI-oracle--ragcli-blue.svg?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/oracle-ragcli/)
 [![Version](https://img.shields.io/badge/version-2.0.1-brightgreen.svg?style=for-the-badge)](https://github.com/jasperan/ragcli/releases)
-[![Tests](https://img.shields.io/badge/tests-262_passing-brightgreen.svg?style=for-the-badge)](#testing-oracle-integrations)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-301_passing-brightgreen.svg?style=for-the-badge)](#testing-oracle-integrations)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-yellow.svg?style=for-the-badge)](LICENSE)
 
 </div>
 
@@ -50,7 +51,7 @@ Interactive Jupyter notebooks demonstrating ragcli capabilities:
 
 | Name | Description | Stack | Link |
 | ---- | ----------- | ----- | ---- |
-| ragcli_demo | Comprehensive demo of RAG pipeline and langchain-oracledb features (OracleDocLoader, OracleTextSplitter, OracleEmbeddings, OracleSummary) | Oracle AI Database 26ai, Ollama, langchain-oracledb | [![Open Notebook](https://img.shields.io/badge/Open%20Notebook-orange?style=for-the-badge)](./ragcli_demo.ipynb) |
+| ragcli_demo | Comprehensive demo of RAG pipeline and langchain-oracledb features (OracleDocLoader, OracleTextSplitter, OracleEmbeddings, OracleSummary) | Oracle AI Database 26ai, Ollama, langchain-oracledb | [![Open Notebook](https://img.shields.io/badge/Open%20Notebook-orange?style=for-the-badge)](./examples/ragcli_demo.ipynb) |
 
 ## Architecture
 
@@ -60,15 +61,19 @@ Interactive Jupyter notebooks demonstrating ragcli capabilities:
 4. **LLM**: Ollama (local inference, multi-agent CoT pipeline)
 5. **Search**: Hybrid BM25 + Vector + Knowledge Graph with RRF fusion
 6. **Memory**: Multi-turn session management with query rewriting
-7. **Terminal Dashboard**: Rust TUI (ratatui) with 6 interactive views
+7. **Terminal Dashboards**: Rust TUI (ratatui) and Go TUI (Bubble Tea)
 
-## Terminal Dashboard (TUI)
+## Terminal Dashboards (TUIs)
+
+Two standalone terminal front-ends talk to the same FastAPI service: a Rust dashboard built with ratatui and a Go client built with Bubble Tea. Both can spawn the API server automatically and connect over HTTP/SSE.
+
+### Rust TUI (ratatui)
 
 A standalone Rust binary that provides a tabbed terminal dashboard. It spawns the FastAPI server automatically and connects via HTTP/SSE.
 
 ![Live Query View](./docs/images/tui-query.png)
 
-### Build and Run
+#### Build and Run
 
 ```bash
 # Build (requires Rust 1.70+)
@@ -81,7 +86,7 @@ cd tui && cargo build --release
 RAGCLI_PORT=9000 ./tui/target/release/ragcli-tui
 ```
 
-### 6 Views
+#### 6 Views
 
 | Tab | View | What it shows |
 |-----|------|---------------|
@@ -94,7 +99,7 @@ RAGCLI_PORT=9000 ./tui/target/release/ragcli-tui
 
 ![System Monitor View](./docs/images/tui-monitor.png)
 
-### Keybindings
+#### Keybindings
 
 | Key | Action |
 |-----|--------|
@@ -105,6 +110,31 @@ RAGCLI_PORT=9000 ./tui/target/release/ragcli-tui
 | `q` | Quit |
 
 Each view has its own keybindings. Press `?` inside any view to see them.
+
+### Go TUI (Bubble Tea)
+
+A Go front-end built on [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Huh](https://github.com/charmbracelet/huh) that talks to the same FastAPI service as the CLI and the Rust TUI. It never reimplements retrieval: every answer comes from the service, so Go and Python users get identical results.
+
+```bash
+# Build (requires Go)
+cd gotui && go build ./cmd/ragcli-tui
+
+# Run the interactive menu
+./gotui/ragcli-tui
+```
+
+With an action flag (or no terminal on stdin) it runs one-shot and prints the result instead of opening the menu:
+
+```bash
+./gotui/ragcli-tui --status
+./gotui/ragcli-tui --documents
+./gotui/ragcli-tui --health
+./gotui/ragcli-tui --query "What is RAG?" --top-k 5 --min-similarity 0.5
+./gotui/ragcli-tui --upload path/to/doc.pdf
+./gotui/ragcli-tui --delete <document-id> --yes
+```
+
+`--start-service` launches the repo's own API (`uv run ragcli api`) before connecting; `--base-url http://localhost:8000` connects to one that is already running. Oracle credentials for a started service are read from the `ORACLE_USERNAME`, `ORACLE_DSN`, and `ORACLE_PASSWORD` environment variables (matching `config.yaml.example`). Set `ACCESSIBLE` to use plain prompts instead of the full-screen UI for screen readers. Run `./gotui/ragcli-tui --help` for the full flag list.
 
 ## Features
 
@@ -386,6 +416,19 @@ ollama:
 
 Safe loading handles env vars (e.g., `${ORACLE_PASSWORD}`) and validation.
 
+#### Browser origin allow-list
+
+State-changing API requests (anything other than `GET`, `HEAD`, or `OPTIONS`) carrying a cross-origin `Origin` header are rejected with HTTP 403 unless the origin is allow-listed. Configure the list in `config.yaml` under `api.cors_origins`:
+
+```yaml
+api:
+  cors_origins:
+    - "http://localhost:5173"   # Vite dev server
+    - "http://localhost:3000"
+```
+
+Requests without an `Origin` header (CLI, TUIs, curl, server-to-server) are unaffected, and a `"*"` entry disables the check.
+
 ### New CLI Features
 
 #### Enhanced Progress Tracking
@@ -507,6 +550,39 @@ model: "ALL_MINILM_L12_V2" # ONNX model loaded in Oracle DB
 ```
 
 This eliminates external API calls for embeddings and uses Oracle's native AI capabilities directly.
+
+## Development
+
+### Run the tests
+
+```bash
+uv sync
+uv run pytest tests/ -q
+```
+
+### Lint
+
+```bash
+uv run ruff check .
+```
+
+### CI
+
+The workflow at `.github/workflows/ci.yml` runs on every push and pull request:
+
+- **python** — `uv sync --locked`, then `uv run ruff check .` and `uv run pytest tests/ -q`
+- **frontend** — `npm ci` and `npm run build` in `frontend/`
+- **gotui** — `go vet ./...` and `go test ./...` in `gotui/`
+- **tui** — `cargo build --locked` and `cargo test --locked` in `tui/`
+
+### Repository layout
+
+- `scripts/` — maintenance scripts: `benchmark_rag.py` (writes `scripts/benchmark_results.json`), `generate_report.py`, and the manual Oracle smoke test `test_db_connection.py`
+- `demo_data/` — sample documents (`test.pdf`, `test_small.txt`, plus TXT/MD examples)
+- `docs/paper/` — the accompanying paper (`paper.tex`, `paper.pdf`, `ragcli_paper.pdf`)
+- `examples/` — `ragcli_demo.ipynb`, the interactive notebook demo
+- `tui/` — Rust ratatui terminal dashboard
+- `gotui/` — Go Bubble Tea terminal client
 
 ## Troubleshooting
 

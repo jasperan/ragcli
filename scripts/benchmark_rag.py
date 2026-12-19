@@ -1,11 +1,22 @@
 
 import os
+import sys
 import time
 import json
 import logging
 import random
+from pathlib import Path
+
+# Make the checkout root importable so this script runs from anywhere via
+# `python scripts/benchmark_rag.py` without requiring `pip install -e .`.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from ragcli.core.rag_engine import upload_document, ask_query
 from ragcli.config.config_manager import load_config
+
+# Write results next to this script regardless of the caller's working directory.
+SCRIPT_DIR = Path(__file__).resolve().parent
+RESULTS_FILE = SCRIPT_DIR / "benchmark_results.json"
 
 # Setup basic logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -40,7 +51,7 @@ def run_benchmarks():
 
     # Check dependencies
     try:
-        import ragcli.database.oracle_client
+        import ragcli.database.oracle_client  # noqa: F401 - availability check, not a real import
         logger.info("Oracle Client module found.")
     except ImportError:
         logger.error("Oracle Client module not found.")
@@ -68,7 +79,7 @@ def run_benchmarks():
                 "tokens": meta.get('total_tokens', 0)
             })
             logger.info(f"Upload success: {duration:.2f}s")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - benchmark loop records per-item failures and continues
             logger.error(f"Upload failed for {fname}: {e}")
             inges_times.append({
                 "size_kb": size,
@@ -117,7 +128,7 @@ def run_benchmarks():
             })
             logger.info(f"Query success: {total:.2f}s, {tps:.2f} t/s")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - benchmark loop records per-item failures and continues
             logger.error(f"Query failed: {e}")
             query_metrics.append({
                 "query": q,
@@ -126,10 +137,10 @@ def run_benchmarks():
 
     results['retrieval'] = query_metrics
 
-    with open('benchmark_results.json', 'w') as f:
+    with open(RESULTS_FILE, 'w') as f:
         json.dump(results, f, indent=2)
 
-    logger.info("Benchmarks completed. Results saved to benchmark_results.json")
+    logger.info(f"Benchmarks completed. Results saved to {RESULTS_FILE}")
     print(json.dumps(results, indent=2))
 
 if __name__ == "__main__":

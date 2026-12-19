@@ -8,6 +8,13 @@ running Oracle service.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+# Make the checkout root importable so this runs from anywhere via
+# `python scripts/test_db_connection.py` without requiring `pip install -e .`.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from ragcli.config.config_manager import load_config
 from ragcli.database.oracle_client import OracleClient
 
@@ -36,7 +43,7 @@ def main() -> int:
         print(f"SUCCESS: DOCUMENTS table has {count} rows.")
         print("Connection closed. Test completed successfully.")
         return 0
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - smoke test reports any failure and exits non-zero
         print(f"ERROR: {exc}")
         return 1
     finally:

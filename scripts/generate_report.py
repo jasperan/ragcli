@@ -22,7 +22,7 @@ def run_command(command, description):
         output = '\n'.join(filtered_lines).strip()
 
         return f"### {description}\n```bash\n$ {command}\n{output}\n```\n\n"
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         return f"### {description}\nError running command: {e}\n\n"
 
 def main():
