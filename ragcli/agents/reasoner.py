@@ -45,7 +45,7 @@ class Reasoner:
             raw = generate_response(messages, self.model, self.config, stream=False)
             return self._parse_response(raw)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - agent degrades to empty analysis on LLM failure
             logger.warning(f"Reasoner failed: {e}")
             return {"analysis": "", "citations": [], "contradictions": []}
 

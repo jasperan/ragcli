@@ -1,6 +1,7 @@
 """Status monitoring utilities for ragcli."""
 
 import requests
+import oracledb
 from typing import Dict, Any
 from ragcli.database.oracle_client import OracleClient
 from rich.console import Console
@@ -18,11 +19,13 @@ def check_db_connection(config: Dict[str, Any]) -> Dict[str, Any]:
         cursor.execute("SELECT 1 FROM DUAL")
         cursor.fetchone()
         return {"status": "connected", "message": "Oracle DB connected successfully", "active_sessions": "N/A"}
-    except Exception as e:
+    except oracledb.Error as e:
         return {"status": "disconnected", "message": f"Oracle DB connection failed: {str(e)}", "active_sessions": 0}
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
 def get_document_stats(config: Dict[str, Any]) -> Dict[str, Any]:
@@ -49,11 +52,13 @@ def get_document_stats(config: Dict[str, Any]) -> Dict[str, Any]:
             "vectors": vector_count,
             "total_tokens": total_tokens
         }
-    except Exception as e:
+    except oracledb.Error as e:
         return {"status": "error", "documents": 0, "vectors": 0, "total_tokens": 0, "error": str(e)}
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
 def check_ollama(config: Dict[str, Any]) -> Dict[str, Any]:
@@ -66,7 +71,7 @@ def check_ollama(config: Dict[str, Any]) -> Dict[str, Any]:
             return {"status": "connected", "message": f"Ollama connected ({models} models)"}
         else:
             return {"status": "error", "message": f"Ollama error {resp.status_code}"}
-    except Exception as e:
+    except (requests.RequestException, ValueError) as e:
         return {"status": "disconnected", "message": f"Ollama unreachable: {str(e)}"}
 
 def get_overall_status(config: Dict[str, Any]) -> Dict[str, Any]:
@@ -141,7 +146,7 @@ def get_vector_statistics(config: Dict[str, Any]) -> Dict[str, Any]:
             'avg_search_latency_ms': 0.0,  # TODO: Track actual search metrics
             'cache_hit_rate': 0.0  # TODO: Implement caching metrics
         }
-    except Exception as e:
+    except oracledb.Error as e:
         return {
             'error': str(e),
             'total_documents': 0,
@@ -152,8 +157,10 @@ def get_vector_statistics(config: Dict[str, Any]) -> Dict[str, Any]:
             'index_type': 'Unknown'
         }
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
 
@@ -184,9 +191,11 @@ def get_index_metadata(config: Dict[str, Any]) -> Dict[str, Any]:
             })
 
         return {'indexes': indexes}
-    except Exception as e:
+    except oracledb.Error as e:
         return {'error': str(e), 'indexes': []}
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()

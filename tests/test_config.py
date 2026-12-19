@@ -1,9 +1,7 @@
 """Tests for ragcli configuration management."""
 
-import pytest
 import os
-from ragcli.config.config_manager import load_config, ConfigValidationError
-from ragcli.config.defaults import DEFAULT_CONFIG
+from ragcli.config.config_manager import load_config
 
 def test_load_basic_config():
     """Test loading with example config."""

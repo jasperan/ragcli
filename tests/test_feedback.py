@@ -1,6 +1,5 @@
 """Tests for feedback collection and quality analysis."""
-import math
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
 from ragcli.feedback.collector import FeedbackCollector, _wilson_score
 from ragcli.feedback.analyzer import FeedbackAnalyzer

@@ -144,7 +144,7 @@ def generate_embedding(text: str, model: str, config: dict, progress_callback: O
         return result
     except Exception as e:
         logger.error(f"Failed to generate embedding for model {model}", exc_info=True)
-        raise Exception(f"Embedding generation failed: {e}")
+        raise Exception(f"Embedding generation failed: {e}") from e
 
 
 def batch_generate_embeddings(
@@ -250,4 +250,4 @@ def generate_response(
             return result
     except Exception as e:
         logger.error(f"Failed to generate response for model {model}", exc_info=True)
-        raise Exception(f"Response generation failed: {e}")
+        raise Exception(f"Response generation failed: {e}") from e

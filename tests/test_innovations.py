@@ -1,7 +1,5 @@
 """Tests for Phase 7 innovations: embedding cache, health endpoint, document dedup."""
 
-import pytest
-import time
 from unittest.mock import patch, MagicMock, Mock
 
 from ragcli.core.embedding import EmbeddingCache, get_embedding_cache, generate_embedding
@@ -95,50 +93,32 @@ class TestEmbeddingCache:
 
 class TestHealthEndpoint:
 
-    @pytest.fixture
-    def client(self):
-        with patch('ragcli.api.server.load_config') as mock_cfg:
-            mock_cfg.return_value = {
-                'documents': {'chunk_size': 1000, 'chunk_overlap_percentage': 10,
-                              'supported_formats': ['txt'], 'max_file_size_mb': 1},
-                'ollama': {'embedding_model': 'test', 'chat_model': 'test',
-                           'endpoint': 'http://localhost:11434', 'timeout': 30},
-                'rag': {'top_k': 5, 'min_similarity_score': 0.5},
-                'vector_index': {'dimension': 768},
-                'api': {'host': '0.0.0.0', 'port': 8000,
-                        'cors_origins': ['http://localhost:5173'], 'enable_swagger': True},
-            }
-            import importlib
-            import ragcli.api.server as srv
-            importlib.reload(srv)
-            from fastapi.testclient import TestClient
-            yield TestClient(srv.app)
-
     def test_health_returns_structure(self, client):
         """Health endpoint should return checks structure."""
-        with patch('ragcli.api.server.get_db_client') as mock_db:
-            mock_conn = MagicMock()
-            mock_cursor = MagicMock()
-            mock_cursor.fetchone.return_value = (1,)
-            mock_conn.cursor.return_value.__enter__ = Mock(return_value=mock_cursor)
-            mock_conn.cursor.return_value.__exit__ = Mock(return_value=False)
-            mock_db.return_value.get_connection.return_value = mock_conn
+        mock_client = MagicMock()
+        mock_conn = MagicMock()
+        mock_cursor = MagicMock()
+        mock_cursor.fetchone.return_value = (1,)
+        mock_conn.cursor.return_value.__enter__ = Mock(return_value=mock_cursor)
+        mock_conn.cursor.return_value.__exit__ = Mock(return_value=False)
+        mock_client.get_connection.return_value = mock_conn
+        client.app.state.db_client = mock_client
 
-            with patch('ragcli.core.embedding._get_http_session') as mock_http:
-                mock_resp = MagicMock()
-                mock_resp.json.return_value = {"models": [{"name": "test"}]}
-                mock_resp.raise_for_status.return_value = None
-                mock_http.return_value.get.return_value = mock_resp
+        with patch('ragcli.core.embedding._get_http_session') as mock_http:
+            mock_resp = MagicMock()
+            mock_resp.json.return_value = {"models": [{"name": "test"}]}
+            mock_resp.raise_for_status.return_value = None
+            mock_http.return_value.get.return_value = mock_resp
 
-                resp = client.get("/api/health")
-                assert resp.status_code == 200
-                data = resp.json()
-                assert data["healthy"] is True
-                assert "database" in data["checks"]
-                assert "ollama" in data["checks"]
-                assert "embedding_cache" in data["checks"]
-                assert data["checks"]["database"]["status"] == "ok"
-                assert data["checks"]["ollama"]["status"] == "ok"
+            resp = client.get("/api/health")
+            assert resp.status_code == 200
+            data = resp.json()
+            assert data["healthy"] is True
+            assert "database" in data["checks"]
+            assert "ollama" in data["checks"]
+            assert "embedding_cache" in data["checks"]
+            assert data["checks"]["database"]["status"] == "ok"
+            assert data["checks"]["ollama"]["status"] == "ok"
 
 
 # ---------------------------------------------------------------------------

@@ -3,6 +3,7 @@
 import hashlib
 import logging
 import time
+import oracledb
 from typing import Dict, List, Any, Optional
 from .document_processor import preprocess_document, chunk_text, get_document_metadata
 from .embedding import generate_embedding, generate_response
@@ -70,7 +71,7 @@ def upload_document(file_path: str, config: Optional[dict] = None, progress=None
         content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         try:
             existing_doc = get_document_by_hash(conn, content_hash)
-        except Exception as exc:
+        except oracledb.Error as exc:
             logger.debug("Document dedup lookup skipped: %s", exc)
             existing_doc = None
 
@@ -128,10 +129,12 @@ def upload_document(file_path: str, config: Optional[dict] = None, progress=None
         _extract_knowledge_graph(conn, doc_id, config)
 
     except Exception as e:
-        if conn: conn.rollback()
+        if conn:
+            conn.rollback()
         raise e
     finally:
-        if conn: conn.close()
+        if conn:
+            conn.close()
         client.close()
 
     if progress and process_task is not None:
@@ -204,7 +207,7 @@ def _extract_knowledge_graph(conn, doc_id: str, config: dict):
 
         conn.commit()
         logger.info(f"Knowledge graph extraction complete for document {doc_id}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - non-fatal KG enrichment must survive failures
         logger.warning(f"Knowledge graph extraction failed (non-fatal): {e}")
 
 

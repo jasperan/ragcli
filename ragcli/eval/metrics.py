@@ -75,7 +75,7 @@ Score:"""
                 stream=False,
             ))
             return response.strip()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - generate_response wraps failures in Exception; scoring degrades to 0.0
             logger.error(f"LLM call failed during eval scoring: {e}")
             return ""
 

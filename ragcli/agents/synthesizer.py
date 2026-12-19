@@ -54,7 +54,7 @@ class Synthesizer:
             raw = generate_response(messages, self.model, self.config, stream=False)
             return self._parse_response(raw, analysis, source_ids)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - agent degrades to fallback answer on LLM failure
             logger.warning(f"Synthesizer failed: {e}")
             return {"answer": analysis, "confidence": 0.0, "sources": []}
 

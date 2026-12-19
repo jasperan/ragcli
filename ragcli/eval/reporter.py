@@ -46,7 +46,7 @@ class EvalReporter:
             row = cursor.fetchone()
             if row is None:
                 return None
-            return dict(zip(_RUN_COLUMNS, row))
+            return dict(zip(_RUN_COLUMNS, row, strict=False))
 
     def _fetch_results(self, run_id: str) -> List[Dict]:
         """Fetch all results for a run.
@@ -73,7 +73,7 @@ class EvalReporter:
         with self.conn.cursor() as cursor:
             cursor.execute(sql, {"run_id": run_id})
             rows = cursor.fetchall()
-            return [dict(zip(columns, row)) for row in rows]
+            return [dict(zip(columns, row, strict=False)) for row in rows]
 
     def generate_report(self, run_id: str) -> Optional[Dict]:
         """Generate a full report for an eval run.

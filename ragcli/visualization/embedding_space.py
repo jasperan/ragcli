@@ -300,7 +300,7 @@ def get_embeddings_for_visualization(
                     if emb:
                         embeddings.append(emb)
                         labels.append(str(row[1]))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - best-effort fetch degrades to partial data
         from ..utils.logger import get_logger
         get_logger(__name__).warning(f"Failed to fetch embeddings for visualization: {e}")
     finally:

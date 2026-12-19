@@ -8,6 +8,7 @@ import errno
 import socket
 
 import pytest
+from fastapi.testclient import TestClient
 
 _IP_FAMILIES = (socket.AF_INET, socket.AF_INET6)
 _REAL_CONNECT = socket.socket.connect
@@ -33,3 +34,35 @@ def _refuse_ip_connections():
     patch.setattr(socket.socket, "connect_ex", connect_ex)
     yield
     patch.undo()
+
+
+# Config for API test apps. Deliberately lacks `oracle`/`database` keys, so any
+# unmocked database access fails fast (KeyError) instead of dialing the network.
+API_TEST_CONFIG = {
+    'documents': {
+        'chunk_size': 1000, 'chunk_overlap_percentage': 10,
+        'supported_formats': ['txt', 'md', 'pdf'], 'max_file_size_mb': 1,
+    },
+    'ollama': {
+        'embedding_model': 'nomic-embed-text', 'chat_model': 'gemma3',
+        'endpoint': 'http://localhost:11434', 'timeout': 30,
+    },
+    'rag': {'top_k': 5, 'min_similarity_score': 0.5},
+    'vector_index': {'dimension': 768},
+    'api': {
+        'host': '0.0.0.0', 'port': 8000,
+        'cors_origins': ['http://localhost:5173'],
+        'enable_swagger': True,
+    },
+}
+
+
+@pytest.fixture
+def client():
+    """Test client for a fresh app built by ``create_app(API_TEST_CONFIG)``.
+
+    Tests that need specific database behavior set ``client.app.state.db_client``
+    (the single location handlers read the database client from) to a mock.
+    """
+    from ragcli.api.server import create_app
+    yield TestClient(create_app(API_TEST_CONFIG))

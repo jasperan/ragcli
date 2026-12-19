@@ -1,6 +1,7 @@
 """BM25 full-text search via Oracle Text CONTAINS()."""
 
 from typing import List, Dict, Any, Optional
+import oracledb
 from ..utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -64,7 +65,7 @@ class BM25Search:
                     }
                     for row in cursor.fetchall()
                 ]
-        except Exception as e:
+        except (oracledb.Error, ValueError) as e:
             logger.warning(f"BM25 search failed (index may not exist): {e}")
             return []
 
@@ -85,5 +86,5 @@ class BM25Search:
                 """)
                 conn.commit()
                 logger.info("Oracle Text index created on CHUNKS.chunk_text")
-        except Exception as e:
+        except oracledb.Error as e:
             logger.warning(f"Failed to create Oracle Text index: {e}")

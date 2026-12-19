@@ -25,8 +25,10 @@ def list_documents(config, format='table', verbose=False):
         """)
         rows = cursor.fetchall()
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
     if format == 'table':
@@ -81,13 +83,16 @@ def delete(doc_id: str):
             rprint(typer.style(f"Deleted document {doc_id}", fg=typer.colors.GREEN))
         else:
             rprint(typer.style(f"Document {doc_id} not found.", fg=typer.colors.YELLOW))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         rprint(typer.style(f"Delete failed: {e}", fg=typer.colors.RED))
-        if conn: conn.rollback()
-        raise typer.Exit(1)
+        if conn:
+            conn.rollback()
+        raise typer.Exit(1) from e
     finally:
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
         client.close()
 
 if __name__ == "__main__":

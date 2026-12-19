@@ -13,7 +13,6 @@ numpy
 umap-learn
 scikit-learn
 psutil
-pypdf2
 pdfplumber
 watchdog
 

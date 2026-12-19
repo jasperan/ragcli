@@ -69,7 +69,7 @@ class SyncScheduler:
             cursor.execute(sql)
             columns = [col[0].lower() for col in cursor.description]
             rows = cursor.fetchall()
-        return [dict(zip(columns, row)) for row in rows]
+        return [dict(zip(columns, row, strict=False)) for row in rows]
 
     def get_source(self, source_id: str) -> Optional[Dict[str, Any]]:
         """Get a single sync source by ID."""
@@ -85,7 +85,7 @@ class SyncScheduler:
             if row is None:
                 return None
             columns = [col[0].lower() for col in cursor.description]
-        return dict(zip(columns, row))
+        return dict(zip(columns, row, strict=False))
 
     def log_event(self, source_id: str, file_path: str, event_type: str,
                   document_id: Optional[str] = None,
@@ -131,7 +131,7 @@ class SyncScheduler:
             cursor.execute(sql, {"limit": limit})
             columns = [col[0].lower() for col in cursor.description]
             rows = cursor.fetchall()
-        return [dict(zip(columns, row)) for row in rows]
+        return [dict(zip(columns, row, strict=False)) for row in rows]
 
     def update_last_sync(self, source_id: str) -> None:
         """Update the last_sync timestamp for a source."""
@@ -160,7 +160,7 @@ class SyncScheduler:
                 "FROM SYNC_SOURCES ORDER BY last_sync DESC NULLS LAST"
             )
             sources_columns = ["source_id", "source_type", "source_path", "last_sync"]
-            sources_status = [dict(zip(sources_columns, row))
+            sources_status = [dict(zip(sources_columns, row, strict=False))
                               for row in cursor.fetchall()]
 
             # Recent event count (last 24h)

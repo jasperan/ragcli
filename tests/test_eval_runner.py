@@ -1,6 +1,5 @@
 """Tests for eval metrics, runner, and reporter modules."""
-import json
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock, patch
 
 from ragcli.eval.metrics import EvalMetrics
 from ragcli.eval.runner import EvalRunner

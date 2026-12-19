@@ -6,6 +6,7 @@ It also applies per-chunk quality scores (from the feedback loop) as a
 re-ranking multiplier, so retrieval self-improves as users give feedback.
 """
 
+import oracledb
 from collections import defaultdict
 from typing import List, Dict, Any, Optional, Set, Tuple, Collection
 
@@ -105,7 +106,7 @@ class HybridSearch:
         for name in signals:
             try:
                 signal_results[name] = fetchers[name]()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - per-signal isolation: one failing signal never kills the others
                 logger.warning("%s search failed, skipping signal: %s", name, e)
 
         vector_results = signal_results.get("vector", [])
@@ -194,7 +195,7 @@ class HybridSearch:
             with self.conn.cursor() as cursor:
                 cursor.execute(sql, bind_params)
                 rows = cursor.fetchall()
-        except Exception as e:
+        except oracledb.Error as e:
             logger.debug("Quality score load skipped: %s", e)
             return {}
 
@@ -217,7 +218,7 @@ class HybridSearch:
             with self.conn.cursor() as cursor:
                 cursor.execute(sql, bind_params)
                 rows = cursor.fetchall()
-        except Exception as e:
+        except oracledb.Error as e:
             logger.debug("Graph-only chunk enrichment skipped: %s", e)
             return {}
 

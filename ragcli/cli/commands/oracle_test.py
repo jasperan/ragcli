@@ -1,6 +1,7 @@
 """Oracle AI Vector Search Test Commands."""
 
 import typer
+import oracledb
 from rich.console import Console
 from rich.panel import Panel
 from ragcli.config.config_manager import load_config
@@ -22,10 +23,10 @@ def get_manager_and_conn():
         return manager, client, conn
     except ImportError:
         console.print("[red]langchain-oracledb is not installed.[/red]")
-        raise typer.Exit(1)
-    except Exception as e:
+        raise typer.Exit(1) from None
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Error initializing Oracle Manager: {e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from e
 
 @app.command()
 def loader(file_path: str):
@@ -38,32 +39,36 @@ def loader(file_path: str):
         for i, doc in enumerate(docs):
             console.print(Panel(doc.page_content[:500] + "...", title=f"Document {i+1} Preview"))
             console.print(f"Metadata: {doc.metadata}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Loader failed: {e}[/red]")
     finally:
-        if conn: 
-            try: conn.close()
-            except Exception: pass
+        if conn:
+            try:
+                conn.close()
+            except oracledb.Error:
+                pass
         if client:
-            try: client.close()
-            except Exception: pass
+            try:
+                client.close()
+            except oracledb.Error:
+                pass
         del manager
 
 @app.command()
-def splitter(text: str = typer.Option(None, "--text", help="Text to split"), 
+def splitter(text: str = typer.Option(None, "--text", help="Text to split"),
              file_path: str = typer.Option(None, "--file", help="File to split")):
     """Test OracleTextSplitter."""
     if not text and not file_path:
         console.print("[red]Please provide --text or --file[/red]")
         raise typer.Exit(1)
-        
+
     manager, client, conn = get_manager_and_conn()
     try:
         content = text
         if file_path:
             with open(file_path, 'r', encoding='utf-8') as f:
                 content = f.read()
-        
+
         console.print(f"[cyan]Splitting text ({len(content)} chars) using OracleTextSplitter...[/cyan]")
         chunks = manager.split_text(text=content)
         console.print(f"[green]Generated {len(chunks)} chunks.[/green]")
@@ -71,16 +76,20 @@ def splitter(text: str = typer.Option(None, "--text", help="Text to split"),
             console.print(Panel(chunk, title=f"Chunk {i+1}"))
         if len(chunks) > 3:
             console.print(f"... and {len(chunks)-3} more.")
-            
-    except Exception as e:
+
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Splitter failed: {e}[/red]")
     finally:
         if conn:
-            try: conn.close()
-            except Exception: pass
+            try:
+                conn.close()
+            except oracledb.Error:
+                pass
         if client:
-            try: client.close()
-            except Exception: pass
+            try:
+                client.close()
+            except oracledb.Error:
+                pass
         del manager
 
 @app.command()
@@ -91,15 +100,19 @@ def summary(text: str):
         console.print("[cyan]Generating summary using OracleSummary...[/cyan]")
         summary_text = manager.generate_summary(text)
         console.print(Panel(summary_text, title="Summary"))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Summary generation failed: {e}[/red]")
     finally:
         if conn:
-            try: conn.close()
-            except Exception: pass
+            try:
+                conn.close()
+            except oracledb.Error:
+                pass
         if client:
-            try: client.close()
-            except Exception: pass
+            try:
+                client.close()
+            except oracledb.Error:
+                pass
         del manager
 
 @app.command()
@@ -115,15 +128,19 @@ def embedding(text: str):
             console.print(f"First 5 values: {vec[:5]}")
         else:
             console.print("[yellow]No embeddings returned.[/yellow]")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI command failure boundary
         console.print(f"[red]Embedding generation failed: {e}[/red]")
     finally:
         if conn:
-            try: conn.close()
-            except Exception: pass
+            try:
+                conn.close()
+            except oracledb.Error:
+                pass
         if client:
-            try: client.close()
-            except Exception: pass
+            try:
+                client.close()
+            except oracledb.Error:
+                pass
         del manager
 
 @app.command()
@@ -132,13 +149,13 @@ def all():
     # Run the test suite script as a subprocess or import logic
     # Creating a dedicated test runner is cleaner
     console.print("[bold cyan]Running Oracle Feature Test Suite...[/bold cyan]")
-    
+
     # We will invoke the test suite we are about to create
     test_suite_path = os.path.join(os.getcwd(), "tests", "test_oracle_features_suite.py")
     if not os.path.exists(test_suite_path):
          console.print(f"[red]Test suite not found at {test_suite_path}[/red]")
          raise typer.Exit(1)
-         
+
     # Run with the current interpreter as an argument vector rather than through a shell:
     # the path is derived from the working directory, which may contain shell metacharacters.
     ret = subprocess.run([sys.executable, test_suite_path], check=False).returncode

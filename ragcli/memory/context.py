@@ -39,6 +39,6 @@ class ContextManager:
         try:
             result = generate_response(messages, self.model, self.config, stream=False)
             return result.strip() if result else existing_summary or ""
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - summarization degrades to existing summary
             logger.error(f"Summarization failed: {e}")
             return existing_summary or ""

@@ -1,5 +1,5 @@
 """Test session manager."""
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 from ragcli.memory.session import SessionManager
 
 

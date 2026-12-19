@@ -169,7 +169,7 @@ def load_json_file(file_path: str) -> Dict:
         with open(file_path, 'r', encoding='utf-8') as f:
             return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError) as e:
-        raise ValueError(f"Failed to load JSON from {file_path}: {e}")
+        raise ValueError(f"Failed to load JSON from {file_path}: {e}") from e
 
 
 def save_json_file(data: Dict, file_path: str, indent: int = 2):

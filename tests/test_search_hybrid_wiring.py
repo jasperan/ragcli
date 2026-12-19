@@ -10,7 +10,6 @@ from contextlib import ExitStack, contextmanager
 from unittest.mock import MagicMock, patch
 
 from ragcli.search.fusion import HybridSearch
-from ragcli.search.router import QueryRouter
 from ragcli.knowledge.graph_search import GraphSearch
 from ragcli.core.similarity_search import search_chunks
 
