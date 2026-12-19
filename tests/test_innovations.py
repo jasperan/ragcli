@@ -1,7 +1,6 @@
 """Tests for Phase 7 innovations: embedding cache, health endpoint, document dedup."""
 
 import pytest
-import time
 from unittest.mock import patch, MagicMock, Mock
 
 from ragcli.core.embedding import EmbeddingCache, get_embedding_cache, generate_embedding

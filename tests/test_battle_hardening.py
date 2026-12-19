@@ -1,18 +1,15 @@
 """Battle-hardening tests: edge cases, malformed inputs, failure modes, race conditions."""
 
 import pytest
-import os
-import tempfile
-from unittest.mock import Mock, patch, MagicMock, AsyncMock
-from pathlib import Path
+from unittest.mock import Mock, patch, MagicMock
 
 from ragcli.core.rag_engine import upload_document, ask_query, build_prompt, search_chunks
 from ragcli.utils.validators import (
-    validate_file_path, validate_query_text, validate_document_ids,
+    validate_query_text, validate_document_ids,
     validate_top_k, validate_similarity_threshold, sanitize_filename,
     ValidationError,
 )
-from ragcli.database.vector_ops import log_query, insert_document, insert_chunk
+from ragcli.database.vector_ops import log_query
 
 
 # ---------------------------------------------------------------------------

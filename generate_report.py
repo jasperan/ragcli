@@ -1,6 +1,5 @@
 import subprocess
 import os
-import time
 
 def run_command(command, description):
     print(f"Running: {description}...")
@@ -16,19 +15,19 @@ def run_command(command, description):
         output = result.stdout.strip()
         if result.stderr:
             output += "\n" + result.stderr.strip()
-        
+
         # Filter out specific warnings
         lines = output.split('\n')
         filtered_lines = [line for line in lines if "WARNING: Oracle password is hardcoded" not in line]
         output = '\n'.join(filtered_lines).strip()
-        
+
         return f"### {description}\n```bash\n$ {command}\n{output}\n```\n\n"
     except Exception as e:
         return f"### {description}\nError running command: {e}\n\n"
 
 def main():
     report = "# ragcli End-to-End Test Report\n\n"
-    
+
     # Create a dummy file for testing
     with open("test_document.txt", "w") as f:
         f.write("This is a test document for ragcli. It contains some sample text to verify the upload and retrieval process.")
@@ -37,11 +36,11 @@ def main():
     report += run_command("ragcli --help", "Help Command")
 
     # 2. Config Show (might fail if not initialized, but good to check)
-    # report += run_command("ragcli config show", "Show Config") 
+    # report += run_command("ragcli config show", "Show Config")
 
     # 3. Validation (Models)
     report += run_command("ragcli models list", "List Models")
-    
+
     # 4. Initialize DB (idempotent usually)
     report += run_command("ragcli init-db", "Initialize Database")
 
@@ -56,7 +55,7 @@ def main():
 
     # 8. DB Stats
     report += run_command("ragcli db stats", "Database Stats")
-    
+
     # 9. DB Browse
     report += run_command("ragcli db browse --table DOCUMENTS --limit 5", "Browse Documents Table")
 

@@ -1,6 +1,5 @@
 """Tests for ragcli database integration."""
 
-import pytest
 from unittest.mock import Mock, patch
 from ragcli.database.oracle_client import OracleClient
 from ragcli.config.config_manager import load_config

@@ -41,7 +41,7 @@ def loader(file_path: str):
     except Exception as e:
         console.print(f"[red]Loader failed: {e}[/red]")
     finally:
-        if conn: 
+        if conn:
             try: conn.close()
             except Exception: pass
         if client:
@@ -50,20 +50,20 @@ def loader(file_path: str):
         del manager
 
 @app.command()
-def splitter(text: str = typer.Option(None, "--text", help="Text to split"), 
+def splitter(text: str = typer.Option(None, "--text", help="Text to split"),
              file_path: str = typer.Option(None, "--file", help="File to split")):
     """Test OracleTextSplitter."""
     if not text and not file_path:
         console.print("[red]Please provide --text or --file[/red]")
         raise typer.Exit(1)
-        
+
     manager, client, conn = get_manager_and_conn()
     try:
         content = text
         if file_path:
             with open(file_path, 'r', encoding='utf-8') as f:
                 content = f.read()
-        
+
         console.print(f"[cyan]Splitting text ({len(content)} chars) using OracleTextSplitter...[/cyan]")
         chunks = manager.split_text(text=content)
         console.print(f"[green]Generated {len(chunks)} chunks.[/green]")
@@ -71,7 +71,7 @@ def splitter(text: str = typer.Option(None, "--text", help="Text to split"),
             console.print(Panel(chunk, title=f"Chunk {i+1}"))
         if len(chunks) > 3:
             console.print(f"... and {len(chunks)-3} more.")
-            
+
     except Exception as e:
         console.print(f"[red]Splitter failed: {e}[/red]")
     finally:
@@ -132,13 +132,13 @@ def all():
     # Run the test suite script as a subprocess or import logic
     # Creating a dedicated test runner is cleaner
     console.print("[bold cyan]Running Oracle Feature Test Suite...[/bold cyan]")
-    
+
     # We will invoke the test suite we are about to create
     test_suite_path = os.path.join(os.getcwd(), "tests", "test_oracle_features_suite.py")
     if not os.path.exists(test_suite_path):
          console.print(f"[red]Test suite not found at {test_suite_path}[/red]")
          raise typer.Exit(1)
-         
+
     # Run with the current interpreter as an argument vector rather than through a shell:
     # the path is derived from the working directory, which may contain shell metacharacters.
     ret = subprocess.run([sys.executable, test_suite_path], check=False).returncode

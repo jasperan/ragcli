@@ -17,10 +17,10 @@ def list_available_models(config: Optional[Dict[str, Any]] = None) -> Dict[str, 
     """
     if config is None:
         config = load_config()
-    
+
     endpoint = config['ollama']['endpoint']
     timeout = config['ollama'].get('timeout', 30)
-    
+
     try:
         response = requests.get(
             f"{endpoint}/api/tags",
@@ -45,11 +45,11 @@ def get_model_info(model_name: str, config: Optional[Dict[str, Any]] = None) -> 
         Model information dict or None if not found
     """
     models_data = list_available_models(config)
-    
+
     for model in models_data.get('models', []):
         if model['name'] == model_name or model['name'].startswith(f"{model_name}:"):
             return model
-    
+
     return None
 
 
@@ -77,13 +77,13 @@ def get_embedding_models(config: Optional[Dict[str, Any]] = None) -> List[str]:
     """
     models_data = list_available_models(config)
     embedding_models = []
-    
+
     for model in models_data.get('models', []):
         model_name = model['name']
         # Simple heuristic: models with 'embed' in name are embedding models
         if 'embed' in model_name.lower():
             embedding_models.append(model_name)
-    
+
     return embedding_models
 
 
@@ -96,13 +96,13 @@ def get_chat_models(config: Optional[Dict[str, Any]] = None) -> List[str]:
     """
     models_data = list_available_models(config)
     chat_models = []
-    
+
     for model in models_data.get('models', []):
         model_name = model['name']
         # Exclude embedding models
         if 'embed' not in model_name.lower():
             chat_models.append(model_name)
-    
+
     return chat_models
 
 
@@ -121,26 +121,26 @@ def auto_select_embedding_model(config: Optional[Dict[str, Any]] = None) -> Opti
     """
     if config is None:
         config = load_config()
-    
+
     available_models = get_embedding_models(config)
-    
+
     if not available_models:
         logger.warning("No embedding models found in Ollama")
         return None
-    
+
     # Check preference order
     preferences = [
         'nomic-embed-text',
         'all-minilm',
         'mxbai-embed-large'
     ]
-    
+
     for pref in preferences:
         for model in available_models:
             if pref in model:
                 logger.info(f"Auto-selected embedding model: {model}")
                 return model
-    
+
     # Fall back to first available
     selected = available_models[0]
     logger.info(f"Auto-selected embedding model (fallback): {selected}")
@@ -162,13 +162,13 @@ def auto_select_chat_model(config: Optional[Dict[str, Any]] = None) -> Optional[
     """
     if config is None:
         config = load_config()
-    
+
     available_models = get_chat_models(config)
-    
+
     if not available_models:
         logger.warning("No chat models found in Ollama")
         return None
-    
+
     # Check if configured model exists
     configured = config['ollama'].get('chat_model')
     if configured:
@@ -176,16 +176,16 @@ def auto_select_chat_model(config: Optional[Dict[str, Any]] = None) -> Optional[
             if configured in model:
                 logger.info(f"Using configured chat model: {model}")
                 return model
-    
+
     # Check preference order
     preferences = ['gemma3', 'gemma', 'deepseek', 'llama3', 'llama2', 'mistral']
-    
+
     for pref in preferences:
         for model in available_models:
             if pref in model.lower():
                 logger.info(f"Auto-selected chat model: {model}")
                 return model
-    
+
     # Fall back to first available
     selected = available_models[0]
     logger.info(f"Auto-selected chat model (fallback): {selected}")
@@ -201,17 +201,17 @@ def validate_config_models(config: Optional[Dict[str, Any]] = None) -> Dict[str,
     """
     if config is None:
         config = load_config()
-    
+
     results = {
         'embedding_model_valid': False,
         'chat_model_valid': False,
         'warnings': [],
         'suggestions': {}
     }
-    
+
     embedding_model = config['ollama']['embedding_model']
     chat_model = config['ollama']['chat_model']
-    
+
     # Validate embedding model
     if validate_model(embedding_model, config):
         results['embedding_model_valid'] = True
@@ -223,7 +223,7 @@ def validate_config_models(config: Optional[Dict[str, Any]] = None) -> Dict[str,
         if alt:
             results['suggestions']['embedding_model'] = alt
             logger.warning(f"Consider using '{alt}' instead")
-    
+
     # Validate chat model
     if validate_model(chat_model, config):
         results['chat_model_valid'] = True
@@ -235,6 +235,6 @@ def validate_config_models(config: Optional[Dict[str, Any]] = None) -> Dict[str,
         if alt:
             results['suggestions']['chat_model'] = alt
             logger.warning(f"Consider using '{alt}' instead")
-    
+
     return results
 

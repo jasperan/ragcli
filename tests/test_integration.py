@@ -4,11 +4,9 @@ import pytest
 import tempfile
 import shutil
 import subprocess
-import time
 from pathlib import Path
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 import sys
-import os
 
 # Add ragcli to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -19,7 +17,6 @@ from ragcli.visualization.embedding_space import create_2d_embedding_plot
 from ragcli.visualization.similarity_heatmap import create_similarity_heatmap
 from ragcli.utils.validators import validate_file_path, validate_query_text
 from ragcli.utils.metrics import record_query_metrics, get_metrics_collector
-from ragcli.config.config_manager import load_config
 
 
 @pytest.fixture

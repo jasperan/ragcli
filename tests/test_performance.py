@@ -1,8 +1,6 @@
 """Performance tests: verify batch inserts, HTTP session reuse, connection pooling."""
 
 import time
-import json
-import pytest
 from unittest.mock import Mock, patch, MagicMock
 
 from ragcli.core.embedding import _get_http_session, generate_embedding

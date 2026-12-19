@@ -1,7 +1,6 @@
 """Tests for ragcli core modules."""
 
-import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 from ragcli.core.rag_engine import upload_document, ask_query
 
 

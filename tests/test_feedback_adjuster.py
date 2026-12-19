@@ -1,5 +1,5 @@
 """Test feedback-driven weight adjuster."""
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 from ragcli.feedback.adjuster import WeightAdjuster
 
 

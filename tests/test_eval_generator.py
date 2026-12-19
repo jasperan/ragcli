@@ -1,6 +1,6 @@
 """Tests for synthetic Q&A pair generation."""
 import json
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock, patch
 
 from ragcli.eval.generator import SyntheticQAGenerator
 

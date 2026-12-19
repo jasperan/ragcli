@@ -24,15 +24,15 @@ def ask(
 ):
     """Ask a question against the documents."""
     config = load_config()
-    
+
     if query is None:
         query = Prompt.ask("Enter your question")
 
     document_ids = docs.split(',') if docs else None
-    
+
     try:
         result = ask_query(query, document_ids, top_k, threshold, config)
-        
+
         # Premium Response Presentation
         console.print("\n   [bold #a855f7]R E S P O N S E[/bold #a855f7]")
         console.print(Panel(
@@ -41,7 +41,7 @@ def ask(
             padding=(1, 2),
             subtitle="[dim white]Source: Contextual Intelligence Layer[/dim white]"
         ))
-        
+
         # Results
         if show_chain or verbose:
             console.print("\n   [bold #a855f7]R E T R I E V A L   C H A I N[/bold #a855f7]")
@@ -56,7 +56,7 @@ def ask(
             table.add_column("Chunk", justify="right", style="#9333ea")
             table.add_column("Score", justify="right", style="#4caf50")
             table.add_column("Snippet", style="italic white")
-            
+
             for r in result['results']:
                 display_id = r['document_id'][:8] + "..."
                 table.add_row(
@@ -66,13 +66,13 @@ def ask(
                     r['text'][:100].replace("\n", " ") + "..."
                 )
             console.print(table)
-        
+
         # Metrics
         if verbose:
             console.print("\n   [bold white]Operational Metrics[/bold white]")
             for k, v in result['metrics'].items():
                 console.print(f"      [dim white]{k}:[/dim white] [#a855f7]{v}[/#a855f7]")
-                
+
     except Exception as e:
         rprint(typer.style(f"Query failed: {e}", fg=typer.colors.RED))
         raise typer.Exit(1)
