@@ -1,0 +1,2 @@
+# go build ./cmd/ragcli-tui output
+/ragcli-tui

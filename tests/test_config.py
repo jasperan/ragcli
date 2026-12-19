@@ -33,3 +33,26 @@ def test_sensitive_data_warning(monkeypatch):
     # Verify config loads without errors even with hardcoded passwords
     config = load_config("config.yaml.example")
     assert config is not None
+
+
+def test_env_references_resolve_with_optional_defaults():
+    """`${VAR}` and `${VAR:-default}` resolve inside nested values; the default applies only when VAR is unset."""
+    from ragcli.utils.helpers import parse_env_vars
+
+    env = {"SET": "from-env"}
+    parsed = parse_env_vars(
+        {
+            "a": "${SET}",
+            "b": "${UNSET:-fallback}",
+            "c": ["x-${SET}", "${SET:-ignored}"],
+            "d": {"e": "${UNSET:-http://host:1/path}"},
+        },
+        env,
+    )
+
+    assert parsed == {
+        "a": "from-env",
+        "b": "fallback",
+        "c": ["x-from-env", "from-env"],
+        "d": {"e": "http://host:1/path"},
+    }
