@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from typer import unstyle
 from typer.main import get_command
 from typer.testing import CliRunner
 
@@ -86,7 +87,7 @@ def test_documented_cli_commands_and_flags_exist(path, flags):
 
     assert result.exit_code == 0, result.output
     for flag in flags:
-        assert flag in result.output
+        assert flag in unstyle(result.output)
 
 
 def _container_commands():
