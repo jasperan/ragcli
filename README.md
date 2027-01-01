@@ -415,7 +415,7 @@ chat:
   max_tokens: 4096
   reasoning_effort: "low"
 ```
-- **chat**: Selects the chat backend. The default `ollama` keeps using `ollama.chat_model`; `muse-glimmer` enables the preconfigured [Muse-Glimmer](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR) option. Muse-Glimmer is text-only and is not an Ollama model: it needs its own OpenAI-compatible server (ExLlamaV3 through TabbyAPI, about 8.7 GB of free GPU memory). Embeddings and model downloads stay with Ollama. `chat.base_url`, `timeout`, `max_tokens` and `reasoning_effort` apply only to this option; `ragcli ask --chat-backend` and the Go TUI query form can override the backend per query.
+- **chat**: Selects the chat backend. The default `ollama` keeps using `ollama.chat_model`; `muse-glimmer` enables the preconfigured [Muse-Glimmer](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR) option. Muse-Glimmer is text-only and is not an Ollama model: it needs its own OpenAI-compatible server (ExLlamaV3 through TabbyAPI, about 8.7 GB of free GPU memory). Add `--served-model-name muse-glimmer --port 8020 --disable-auth true --max-seq-len 32768` to the model page's TabbyAPI start command, and keep it on `127.0.0.1`, because it has no login. Embeddings and model downloads stay with Ollama. `chat.base_url`, `timeout`, `max_tokens` and `reasoning_effort` apply only to this option; `ragcli ask --chat-backend` and the Go TUI query form can override the backend per query.
 - **api**: Host, port (8000), CORS origins, Swagger docs.
 - **documents**: Chunk size (1000), overlap (10%), max size (100MB).
 - **rag**: Top-k (5), min similarity (0.5).
