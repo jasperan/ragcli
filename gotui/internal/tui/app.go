@@ -213,6 +213,7 @@ func runQueryCmd(client *api.Client, answers QueryAnswers) tea.Cmd {
 			TopK:              ParseTopK(answers.TopK),
 			MinSimilarity:     ParseMinSimilarity(answers.MinSimilarity),
 			IncludeEmbeddings: answers.IncludeEmbeddings,
+			ChatBackend:       answers.ChatBackend,
 		})
 		return queryDoneMsg{answer: answer, err: err}
 	}
@@ -574,10 +575,13 @@ func (m *Model) viewStatus() string {
 		if m.status.Healthy {
 			health = "healthy"
 		}
-		out.WriteString(Pane("Service status",
-			Stat("overall", health)+"\n"+
-				Stat("database", m.status.Database.Status+" - "+m.status.Database.Message)+"\n"+
-				Stat("ollama", m.status.Ollama.Status+" - "+m.status.Ollama.Message), m.width))
+		statusBody := Stat("overall", health) + "\n" +
+			Stat("database", m.status.Database.Status+" - "+m.status.Database.Message) + "\n" +
+			Stat("ollama", m.status.Ollama.Status+" - "+m.status.Ollama.Message)
+		if m.status.Chat != nil {
+			statusBody += "\n" + Stat("chat", m.status.Chat.Status+" - "+m.status.Chat.Message)
+		}
+		out.WriteString(Pane("Service status", statusBody, m.width))
 		out.WriteString("\n\n")
 	}
 	if m.stats != nil {

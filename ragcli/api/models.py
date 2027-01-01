@@ -1,7 +1,7 @@
 """Pydantic models for ragcli API."""
 
 from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal
 from datetime import datetime
 
 
@@ -44,6 +44,9 @@ class QueryRequest(BaseModel):
     stream: bool = Field(False, description="Enable streaming response")
     include_embeddings: bool = Field(False, description="Include vector embeddings in response")
     session_id: Optional[str] = Field(None, description="Session ID for conversational RAG")
+    chat_backend: Optional[Literal["ollama", "muse-glimmer"]] = Field(
+        None, description="Chat backend override for this query (default: chat.backend from config)"
+    )
 
 
 class ChunkResult(BaseModel):
@@ -75,12 +78,26 @@ class OllamaModel(BaseModel):
     parameter_size: Optional[str] = None
 
 
+class ChatOption(BaseModel):
+    """A selectable chat backend (Ollama or a preconfigured option)."""
+    id: str
+    label: str
+    model: str
+    backend: str
+    base_url: str
+    available: bool
+    current: bool
+    detail: Optional[str] = None
+
+
 class ModelsResponse(BaseModel):
     """Response for listing models."""
     embedding_models: List[OllamaModel]
     chat_models: List[OllamaModel]
     current_embedding_model: str
     current_chat_model: str
+    current_chat_backend: str = "ollama"
+    chat_options: List[ChatOption] = Field(default_factory=list)
 
 
 class ComponentStatus(BaseModel):
@@ -94,6 +111,7 @@ class SystemStatus(BaseModel):
     healthy: bool
     database: ComponentStatus
     ollama: ComponentStatus
+    chat: Optional[ComponentStatus] = None
     timestamp: datetime
 
 

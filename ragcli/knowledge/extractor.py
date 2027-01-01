@@ -5,6 +5,7 @@ import re
 from typing import Dict, List
 
 from ragcli.core.embedding import generate_response
+from ragcli.core.chat import get_chat_model
 from ragcli.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -82,7 +83,7 @@ class EntityExtractor:
 
     def __init__(self, config: dict):
         self.config = config
-        self.model = config["ollama"]["chat_model"]
+        self.model = get_chat_model(config)
         self.max_entities = config.get("knowledge_graph", {}).get(
             "max_entities_per_chunk", 10
         )

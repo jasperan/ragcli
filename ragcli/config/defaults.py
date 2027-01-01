@@ -15,6 +15,14 @@ DEFAULT_CONFIG = {
         "chat_model": "gemma3:270m",
         "timeout": 30,
     },
+    "chat": {
+        "backend": "ollama",
+        "base_url": "http://127.0.0.1:8020/v1",
+        "model": "muse-glimmer",
+        "timeout": 600,
+        "max_tokens": 4096,
+        "reasoning_effort": "low",
+    },
     "documents": {
         "chunk_size": 1000,
         "chunk_overlap_percentage": 10,

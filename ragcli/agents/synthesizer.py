@@ -5,6 +5,7 @@ import re
 from typing import Dict, List
 
 from ragcli.core.embedding import generate_response
+from ragcli.core.chat import get_chat_model
 from ragcli.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -15,7 +16,7 @@ class Synthesizer:
 
     def __init__(self, config: dict):
         self.config = config
-        self.model = config["ollama"]["chat_model"]
+        self.model = get_chat_model(config)
 
     def run(self, query: str, analysis: str, evidence: List[Dict]) -> Dict:
         """Compose a final answer with confidence score and source attribution.

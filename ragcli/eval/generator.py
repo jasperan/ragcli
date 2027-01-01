@@ -7,6 +7,7 @@ from typing import Dict, List, Tuple
 from ragcli.utils.helpers import generate_uuid
 from ragcli.utils.logger import get_logger
 from ragcli.core.embedding import generate_response
+from ragcli.core.chat import get_chat_model
 
 logger = get_logger(__name__)
 
@@ -48,7 +49,7 @@ Text:
         messages = [{"role": "user", "content": prompt}]
 
         try:
-            model = self.config["ollama"]["chat_model"]
+            model = get_chat_model(self.config)
             response_text = generate_response(messages, model, self.config, stream=False)
             return self._parse_qa_response(response_text)
         except Exception:

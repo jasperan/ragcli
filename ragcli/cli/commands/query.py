@@ -20,7 +20,12 @@ def ask(
     top_k: Optional[int] = typer.Option(None, "--top-k", help="Number of top results"),
     threshold: Optional[float] = typer.Option(None, "--threshold", "-t", help="Min similarity score"),
     show_chain: bool = typer.Option(False, "--show-chain", "-c", help="Show retrieval chain"),
-    verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose metrics")
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose metrics"),
+    chat_backend: Optional[str] = typer.Option(
+        None,
+        "--chat-backend",
+        help="Chat backend: ollama or muse-glimmer (default: chat.backend from config)",
+    ),
 ):
     """Ask a question against the documents."""
     config = load_config()
@@ -31,7 +36,9 @@ def ask(
     document_ids = docs.split(',') if docs else None
 
     try:
-        result = ask_query(query, document_ids, top_k, threshold, config)
+        result = ask_query(
+            query, document_ids, top_k, threshold, config, chat_backend=chat_backend
+        )
 
         # Premium Response Presentation
         console.print("\n   [bold #a855f7]R E S P O N S E[/bold #a855f7]")

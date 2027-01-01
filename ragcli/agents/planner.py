@@ -5,6 +5,7 @@ import re
 from typing import Dict
 
 from ragcli.core.embedding import generate_response
+from ragcli.core.chat import get_chat_model
 from ragcli.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -15,7 +16,7 @@ class Planner:
 
     def __init__(self, config: dict):
         self.config = config
-        self.model = config["ollama"]["chat_model"]
+        self.model = get_chat_model(config)
 
     def run(self, query: str, session_context: str = "") -> Dict:
         """Decompose query into sub-queries and a strategy.

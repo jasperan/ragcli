@@ -20,6 +20,13 @@ from rich.console import Console
 from rich.table import Table
 
 from ragcli.config.config_manager import ConfigValidationError, load_config
+from ragcli.core.chat import (
+    MUSE_GLIMMER_BACKEND,
+    check_muse_glimmer,
+    get_chat_backend,
+    get_muse_glimmer_settings,
+    is_muse_glimmer,
+)
 
 console = Console()
 
@@ -117,7 +124,10 @@ def _check_ollama(rows: list[dict[str, str]], config: dict[str, Any]) -> None:
     names = {model.get("name") for model in models if isinstance(model, dict)}
     _add_row(rows, "ollama", "ok", f"{endpoint} returned {len(names)} model(s)")
 
-    for key, label in (("embedding_model", "embedding model"), ("chat_model", "chat model")):
+    keys = [("embedding_model", "embedding model")]
+    if not is_muse_glimmer(config):
+        keys.append(("chat_model", "chat model"))
+    for key, label in keys:
         configured = ollama.get(key)
         if not configured:
             _add_row(rows, label, "warn", f"ollama.{key} is not configured", f"Set ollama.{key} in config.yaml")
@@ -125,6 +135,24 @@ def _check_ollama(rows: list[dict[str, str]], config: dict[str, Any]) -> None:
             _add_row(rows, label, "ok", f"{configured} is installed")
         else:
             _add_row(rows, label, "warn", f"{configured} not found in Ollama", f"Run `ollama pull {configured}`")
+
+
+def _check_chat_backend(rows: list[dict[str, str]], config: dict[str, Any]) -> None:
+    backend = get_chat_backend(config)
+    if backend != MUSE_GLIMMER_BACKEND:
+        return
+    settings = get_muse_glimmer_settings(config)
+    check = check_muse_glimmer(config)
+    if check["status"] == "ok":
+        _add_row(rows, "chat backend", "ok", f"muse-glimmer answered at {settings['base_url']}")
+    else:
+        _add_row(
+            rows,
+            "chat backend",
+            "fail",
+            f"muse-glimmer is not reachable at {settings['base_url']}: {check['message']}",
+            "Start its own server (ExLlamaV3 through TabbyAPI) or change chat.base_url",
+        )
 
 
 def _resolve_oracle_config(config: dict[str, Any]) -> tuple[dict[str, Any], str]:
@@ -253,6 +281,7 @@ def doctor(json_output: bool = typer.Option(False, "--json", help="Emit machine-
         _add_row(rows, "api port", status, detail, "Set api.port or stop the process using the port" if status == "warn" else "")
         _check_oracle(rows, config)
         _check_ollama(rows, config)
+        _check_chat_backend(rows, config)
 
     _check_docker(rows)
 

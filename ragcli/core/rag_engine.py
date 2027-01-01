@@ -7,6 +7,7 @@ import oracledb
 from typing import Dict, List, Any, Optional
 from .document_processor import preprocess_document, chunk_text, get_document_metadata
 from .embedding import generate_embedding, generate_response
+from .chat import config_with_chat_backend, get_chat_model
 from .similarity_search import search_chunks as _search_chunks_internal
 from ..database.vector_ops import (
     insert_document,
@@ -220,10 +221,12 @@ def ask_query(
     stream: bool = False,
     include_embeddings: bool = False,
     session_id: Optional[str] = None,
+    chat_backend: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Ask a query using RAG."""
     if config is None:
         config = load_config()
+    config = config_with_chat_backend(config, chat_backend)
 
     top_k = top_k or config['rag']['top_k']
     min_similarity = min_similarity or config['rag']['min_similarity_score']
@@ -274,11 +277,12 @@ def ask_query(
 
         # Generate response
         gen_start = time.perf_counter()
+        chat_model = get_chat_model(config)
         if stream:
-            response_generator = generate_response(messages, config['ollama']['chat_model'], config, stream=True)
+            response_generator = generate_response(messages, chat_model, config, stream=True)
             response = "".join(response_generator)
         else:
-            response = generate_response(messages, config['ollama']['chat_model'], config, stream=False)
+            response = generate_response(messages, chat_model, config, stream=False)
         gen_time = time.perf_counter() - gen_start
 
         total_time = time.perf_counter() - start_time

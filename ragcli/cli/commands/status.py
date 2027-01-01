@@ -5,6 +5,7 @@ from rich import print as rprint
 from rich.console import Console
 from rich.table import Table
 from ragcli.utils.status import get_overall_status, print_status, get_vector_statistics, get_index_metadata
+from ragcli.core.chat import get_chat_backend, get_chat_model
 from ragcli.config.config_manager import load_config
 
 app = typer.Typer()
@@ -56,6 +57,7 @@ def status(
     config_table.add_row("      Embedding Dimension", str(vector_stats.get('dimension', 'N/A')))
     config_table.add_row("      Index Type", vector_stats.get('index_type', 'N/A'))
     config_table.add_row("      Embedding Model", config['ollama']['embedding_model'])
+    config_table.add_row("      Chat Model", f"{get_chat_model(config)} ({get_chat_backend(config)})")
     config_table.add_row("      HNSW M Parameter", str(config.get('vector_index', {}).get('m', 'N/A')))
     config_table.add_row("      HNSW EF Construction", str(config.get('vector_index', {}).get('ef_construction', 'N/A')))
 

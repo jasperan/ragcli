@@ -130,11 +130,12 @@ With an action flag (or no terminal on stdin) it runs one-shot and prints the re
 ./gotui/ragcli-tui --documents
 ./gotui/ragcli-tui --health
 ./gotui/ragcli-tui --query "What is RAG?" --top-k 5 --min-similarity 0.5
+./gotui/ragcli-tui --query "What is RAG?" --chat-backend muse-glimmer
 ./gotui/ragcli-tui --upload path/to/doc.pdf
 ./gotui/ragcli-tui --delete <document-id> --yes
 ```
 
-`--start-service` launches the repo's own API (`uv run ragcli api`) before connecting; `--base-url http://localhost:8000` connects to one that is already running. Oracle credentials for a started service are read from the `ORACLE_USERNAME`, `ORACLE_DSN`, and `ORACLE_PASSWORD` environment variables (matching `config.yaml.example`). Set `ACCESSIBLE` to use plain prompts instead of the full-screen UI for screen readers. Run `./gotui/ragcli-tui --help` for the full flag list.
+`--start-service` launches the repo's own API (`uv run ragcli api`) before connecting; `--base-url http://localhost:8000` connects to one that is already running. The query form includes a chat model picker (server default, Ollama, or Muse-Glimmer); `--chat-backend` selects it for a scripted query. Oracle credentials for a started service are read from the `ORACLE_USERNAME`, `ORACLE_DSN`, and `ORACLE_PASSWORD` environment variables (matching `config.yaml.example`). Set `ACCESSIBLE` to use plain prompts instead of the full-screen UI for screen readers. Run `./gotui/ragcli-tui --help` for the full flag list.
 
 ## Features
 
@@ -335,7 +336,10 @@ ragcli ask "Summarize the document" --show-chain
 - `ragcli doctor` - First-run diagnostics for config, services, models, and ports
 - `ragcli upload --recursive folder/` - Upload with progress bars
 - `ragcli ask "query" --docs doc1,doc2 --top-k 3`
-- `ragcli models list` - Show all available Ollama models
+- `ragcli ask "query" --chat-backend muse-glimmer` - Ask through the preconfigured Muse-Glimmer option
+- `ragcli models list` - Show all available Ollama models and preconfigured chat options
+- `ragcli models validate` - Validate the configured models on their backends
+- `ragcli models check muse-glimmer` - Check the Muse-Glimmer server
 - `ragcli status --verbose` - Detailed vector statistics
 - `ragcli db browse --table DOCUMENTS` - Browse database tables
 - `ragcli db query "SELECT * FROM DOCUMENTS"` - Custom SQL queries
@@ -373,8 +377,8 @@ Premium Web Interface The project includes a stunning, minimalist frontend inspi
 - **API Endpoints**:
 - `POST /api/documents/upload` - Upload documents
 - `GET /api/documents` - List documents
-- `POST /api/query` - RAG query (supports `session_id` for multi-turn)
-- `GET /api/models` - List Ollama models
+- `POST /api/query` - RAG query (supports `session_id` for multi-turn and `chat_backend`: `ollama` or `muse-glimmer`)
+- `GET /api/models` - List Ollama models and selectable chat options (`chat_options`)
 - `GET /api/status` - System health
 - `GET /api/stats` - Database statistics
 - `POST /api/feedback` - Submit answer/chunk feedback
@@ -402,7 +406,16 @@ oracle:
 ollama:
   endpoint: "${OLLAMA_ENDPOINT:-http://localhost:11434}"
   chat_model: "${OLLAMA_CHAT_MODEL:-gemma3:270m}"
+
+chat:
+  backend: "${RAGCLI_CHAT_BACKEND:-ollama}"   # ollama | muse-glimmer
+  base_url: "${MUSE_GLIMMER_BASE_URL:-http://127.0.0.1:8020/v1}"
+  model: "muse-glimmer"
+  timeout: 600
+  max_tokens: 4096
+  reasoning_effort: "low"
 ```
+- **chat**: Selects the chat backend. The default `ollama` keeps using `ollama.chat_model`; `muse-glimmer` enables the preconfigured [Muse-Glimmer](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR) option. Muse-Glimmer is text-only and is not an Ollama model: it needs its own OpenAI-compatible server (ExLlamaV3 through TabbyAPI, about 8.7 GB of free GPU memory). Embeddings and model downloads stay with Ollama. `chat.base_url`, `timeout`, `max_tokens` and `reasoning_effort` apply only to this option; `ragcli ask --chat-backend` and the Go TUI query form can override the backend per query.
 - **api**: Host, port (8000), CORS origins, Swagger docs.
 - **documents**: Chunk size (1000), overlap (10%), max size (100MB).
 - **rag**: Top-k (5), min similarity (0.5).
