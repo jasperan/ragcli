@@ -41,6 +41,7 @@ func run() error {
 		queryFlag   = flag.String("query", "", "ask one question and print the answer, then exit")
 		topK        = flag.Int("top-k", 5, "chunks to retrieve for --query")
 		minSim      = flag.Float64("min-similarity", 0.5, "minimum similarity for --query")
+		chatBackend = flag.String("chat-backend", "", "chat backend for --query: ollama or muse-glimmer (default: server config)")
 		documents   = flag.Bool("documents", false, "list documents, then exit")
 		statusFlag  = flag.Bool("status", false, "print service status and corpus statistics, then exit")
 		healthFlag  = flag.Bool("health", false, "print a one-line health summary, then exit")
@@ -102,14 +103,15 @@ func run() error {
 			defer server.Stop()
 		}
 		action := tui.ActionRequest{
-			Action:    actionFlag,
-			Query:     *queryFlag,
-			TopK:      *topK,
-			MinSim:    *minSim,
-			DocID:     *deleteFlag,
-			Path:      *uploadFlag,
-			Confirmed: *yesFlag,
-			JSON:      *jsonFlag,
+			Action:      actionFlag,
+			Query:       *queryFlag,
+			TopK:        *topK,
+			MinSim:      *minSim,
+			DocID:       *deleteFlag,
+			Path:        *uploadFlag,
+			Confirmed:   *yesFlag,
+			JSON:        *jsonFlag,
+			ChatBackend: *chatBackend,
 		}
 		if err := tui.RunAction(context.Background(), client, action, os.Stdout); err != nil {
 			return err
@@ -173,10 +175,11 @@ func runPlain(settings session.Settings, root string, noInput bool) error {
 			"field (known limitation, see docs). The connection is stored, so run: ragcli-tui --query \"your question\"")
 	}
 	return tui.RunAction(ctx, client, tui.ActionRequest{
-		Action: tui.ActionQuery,
-		Query:  answers.Question,
-		TopK:   tui.ParseTopK(answers.TopK),
-		MinSim: tui.ParseMinSimilarity(answers.MinSimilarity),
+		Action:      tui.ActionQuery,
+		Query:       answers.Question,
+		TopK:        tui.ParseTopK(answers.TopK),
+		MinSim:      tui.ParseMinSimilarity(answers.MinSimilarity),
+		ChatBackend: answers.ChatBackend,
 	}, os.Stdout)
 }
 

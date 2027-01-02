@@ -7,6 +7,12 @@ from collections import OrderedDict
 from typing import List, Dict, Generator, Optional, Callable
 from ..utils.helpers import retry_with_backoff
 from ..utils.logger import get_logger
+from .chat import (
+    ChatBackendError,
+    generate_muse_glimmer_response,
+    get_chat_model,
+    is_muse_glimmer,
+)
 
 logger = get_logger(__name__)
 
@@ -199,7 +205,21 @@ def generate_response(
     config: dict,
     stream: bool = False
 ) -> Optional[Generator[str, None, None]]:
-    """Generate response using Ollama chat API with retry logic."""
+    """Generate response using the selected chat backend (Ollama by default)."""
+    if is_muse_glimmer(config):
+        try:
+            return generate_muse_glimmer_response(
+                messages,
+                config,
+                stream=stream,
+                session=_get_http_session(),
+            )
+        except ChatBackendError:
+            raise
+        except Exception as e:
+            logger.error(f"Failed to generate response for model {get_chat_model(config)}", exc_info=True)
+            raise Exception(f"Response generation failed: {e}") from e
+
     endpoint = config['ollama']['endpoint']
     timeout = config['ollama']['timeout']
 

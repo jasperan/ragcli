@@ -8,12 +8,20 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from ragcli import __version__
+from ragcli.core.chat import (
+    build_chat_options,
+    check_muse_glimmer,
+    get_chat_backend,
+    get_chat_model,
+    is_muse_glimmer,
+)
 from ragcli.core.ollama_manager import list_available_models
 from ragcli.utils.logger import get_logger
 from ragcli.utils.status import get_document_stats, get_overall_status
 
 from .deps import get_config, get_db_client
 from .models import (
+    ChatOption,
     ComponentStatus,
     LatencyDataPoint,
     LatencyResponse,
@@ -78,15 +86,35 @@ async def health_check(req: Request, cfg: dict = Depends(get_config)):
     from ragcli.core.embedding import get_embedding_cache
     cache_stats = get_embedding_cache().stats()
 
-    db_result, ollama_result = await asyncio.gather(
+    # Chat backend probe (Ollama chat reuses the Ollama probe; Muse-Glimmer has its own server)
+    def _probe_chat():
+        if not is_muse_glimmer(cfg):
+            return None
+        t0 = time.perf_counter()
+        result = check_muse_glimmer(cfg, timeout=5)
+        return {
+            "status": "ok" if result["status"] == "ok" else "error",
+            "backend": get_chat_backend(cfg),
+            "model": get_chat_model(cfg),
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+        }
+
+    db_result, ollama_result, chat_probe = await asyncio.gather(
         asyncio.to_thread(_probe_db),
         asyncio.to_thread(_probe_ollama),
+        asyncio.to_thread(_probe_chat),
     )
+    chat_result = chat_probe or {
+        "status": ollama_result["status"],
+        "backend": get_chat_backend(cfg),
+        "model": get_chat_model(cfg),
+    }
     checks["database"] = db_result
     checks["ollama"] = ollama_result
+    checks["chat"] = chat_result
     checks["embedding_cache"] = cache_stats
 
-    healthy = all(c.get("status") == "ok" for c in [db_result, ollama_result])
+    healthy = all(c.get("status") == "ok" for c in [db_result, ollama_result, chat_result])
     status_code = 200 if healthy else 503
 
     return JSONResponse(
@@ -100,6 +128,7 @@ async def list_models(cfg: dict = Depends(get_config)):
     """List available Ollama models (embedding and chat)."""
     try:
         models = list_available_models(cfg)
+        ollama_names = [model['name'] for model in models.get('models', [])]
 
         embedding_models = []
         chat_models = []
@@ -123,7 +152,9 @@ async def list_models(cfg: dict = Depends(get_config)):
             embedding_models=embedding_models,
             chat_models=chat_models,
             current_embedding_model=cfg['ollama']['embedding_model'],
-            current_chat_model=cfg['ollama']['chat_model']
+            current_chat_model=get_chat_model(cfg),
+            current_chat_backend=get_chat_backend(cfg),
+            chat_options=[ChatOption(**option) for option in build_chat_options(cfg, ollama_names)],
         )
 
     except HTTPException:
@@ -149,6 +180,10 @@ async def get_status(cfg: dict = Depends(get_config)):
                 status=status['ollama']['status'],
                 message=status['ollama']['message']
             ),
+            chat=ComponentStatus(
+                status=status['chat']['status'],
+                message=status['chat']['message']
+            ) if 'chat' in status else None,
             timestamp=datetime.now()
         )
 

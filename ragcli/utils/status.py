@@ -2,8 +2,14 @@
 
 import requests
 import oracledb
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from ragcli.database.oracle_client import OracleClient
+from ragcli.core.chat import (
+    OLLAMA_BACKEND,
+    check_muse_glimmer,
+    get_chat_backend,
+    get_chat_model,
+)
 from rich.console import Console
 
 console = Console()
@@ -74,17 +80,40 @@ def check_ollama(config: Dict[str, Any]) -> Dict[str, Any]:
     except (requests.RequestException, ValueError) as e:
         return {"status": "disconnected", "message": f"Ollama unreachable: {str(e)}"}
 
+def check_chat_backend(config: Dict[str, Any], ollama_status: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Check the selected chat backend without treating it as an Ollama model."""
+    backend = get_chat_backend(config)
+    model = get_chat_model(config)
+    if backend == OLLAMA_BACKEND:
+        ollama = ollama_status or check_ollama(config)
+        return {
+            "status": ollama["status"],
+            "message": f"Ollama chat model: {model}",
+            "backend": backend,
+            "model": model,
+        }
+    check = check_muse_glimmer(config, timeout=5)
+    return {
+        "status": "connected" if check["status"] == "ok" else "disconnected",
+        "message": check["message"],
+        "backend": backend,
+        "model": model,
+    }
+
+
 def get_overall_status(config: Dict[str, Any]) -> Dict[str, Any]:
     """Get status of all components."""
     db = check_db_connection(config)
     stats = get_document_stats(config)
     ollama = check_ollama(config)
+    chat = check_chat_backend(config, ollama)
 
     overall = {
         "database": db,
         "documents": stats,
         "ollama": ollama,
-        "healthy": all(s["status"] in ["connected", "ok"] for s in [db, ollama])
+        "chat": chat,
+        "healthy": all(s["status"] in ["connected", "ok"] for s in [db, ollama, chat])
     }
 
     return overall
@@ -101,6 +130,8 @@ def print_status(status: Dict[str, Any], rich_output: bool = True):
         table.add_row("Database", status["database"]["status"], status["database"]["message"])
         table.add_row("Documents", status["documents"]["status"], f"{status['documents']['documents']} docs, {status['documents']['vectors']} vectors")
         table.add_row("Ollama", status["ollama"]["status"], status["ollama"]["message"])
+        if "chat" in status:
+            table.add_row("Chat", status["chat"]["status"], status["chat"]["message"])
         table.add_row("Overall", "healthy" if status["healthy"] else "issues", "All checks passed" if status["healthy"] else "Some issues detected")
 
         console.print(table)

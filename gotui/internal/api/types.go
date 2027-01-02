@@ -14,10 +14,11 @@ type ComponentStatus struct {
 
 // SystemStatus is GET /api/status.
 type SystemStatus struct {
-	Healthy   bool            `json:"healthy"`
-	Database  ComponentStatus `json:"database"`
-	Ollama    ComponentStatus `json:"ollama"`
-	Timestamp string          `json:"timestamp"`
+	Healthy   bool             `json:"healthy"`
+	Database  ComponentStatus  `json:"database"`
+	Ollama    ComponentStatus  `json:"ollama"`
+	Chat      *ComponentStatus `json:"chat,omitempty"`
+	Timestamp string           `json:"timestamp"`
 }
 
 // SystemStats is GET /api/stats.
@@ -85,12 +86,26 @@ type OllamaModel struct {
 	ParameterSize string `json:"parameter_size"`
 }
 
+// ChatOption is one selectable chat backend in ModelsResponse.
+type ChatOption struct {
+	ID        string `json:"id"`
+	Label     string `json:"label"`
+	Model     string `json:"model"`
+	Backend   string `json:"backend"`
+	BaseURL   string `json:"base_url"`
+	Available bool   `json:"available"`
+	Current   bool   `json:"current"`
+	Detail    string `json:"detail"`
+}
+
 // ModelsResponse is GET /api/models.
 type ModelsResponse struct {
 	EmbeddingModels       []OllamaModel `json:"embedding_models"`
 	ChatModels            []OllamaModel `json:"chat_models"`
 	CurrentEmbeddingModel string        `json:"current_embedding_model"`
 	CurrentChatModel      string        `json:"current_chat_model"`
+	CurrentChatBackend    string        `json:"current_chat_backend"`
+	ChatOptions           []ChatOption  `json:"chat_options"`
 }
 
 // DeleteResponse is DELETE /api/documents/{doc_id}.
@@ -109,4 +124,5 @@ type QueryRequest struct {
 	MinSimilarity     float64  `json:"min_similarity"`
 	IncludeEmbeddings bool     `json:"include_embeddings"`
 	SessionID         string   `json:"session_id,omitempty"`
+	ChatBackend       string   `json:"chat_backend,omitempty"`
 }

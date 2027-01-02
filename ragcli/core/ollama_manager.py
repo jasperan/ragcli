@@ -3,6 +3,7 @@
 import requests
 from typing import List, Dict, Any, Optional
 from ragcli.config.config_manager import load_config
+from .chat import check_muse_glimmer, get_chat_backend, get_muse_glimmer_settings
 from ..utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -205,12 +206,12 @@ def validate_config_models(config: Optional[Dict[str, Any]] = None) -> Dict[str,
     results = {
         'embedding_model_valid': False,
         'chat_model_valid': False,
+        'chat_backend': get_chat_backend(config),
         'warnings': [],
         'suggestions': {}
     }
 
     embedding_model = config['ollama']['embedding_model']
-    chat_model = config['ollama']['chat_model']
 
     # Validate embedding model
     if validate_model(embedding_model, config):
@@ -224,17 +225,27 @@ def validate_config_models(config: Optional[Dict[str, Any]] = None) -> Dict[str,
             results['suggestions']['embedding_model'] = alt
             logger.warning(f"Consider using '{alt}' instead")
 
-    # Validate chat model
-    if validate_model(chat_model, config):
-        results['chat_model_valid'] = True
-        logger.info(f"Chat model '{chat_model}' is available")
+    # Validate chat model on the selected backend
+    if results['chat_backend'] == 'muse-glimmer':
+        settings = get_muse_glimmer_settings(config)
+        check = check_muse_glimmer(config)
+        if check['status'] == 'ok':
+            results['chat_model_valid'] = True
+            logger.info(f"Chat model '{settings['model']}' is available at {settings['base_url']}")
+        else:
+            results['warnings'].append(check['message'])
     else:
-        results['warnings'].append(f"Chat model '{chat_model}' not found in Ollama")
-        # Suggest alternative
-        alt = auto_select_chat_model(config)
-        if alt:
-            results['suggestions']['chat_model'] = alt
-            logger.warning(f"Consider using '{alt}' instead")
+        chat_model = config['ollama']['chat_model']
+        if validate_model(chat_model, config):
+            results['chat_model_valid'] = True
+            logger.info(f"Chat model '{chat_model}' is available")
+        else:
+            results['warnings'].append(f"Chat model '{chat_model}' not found in Ollama")
+            # Suggest alternative
+            alt = auto_select_chat_model(config)
+            if alt:
+                results['suggestions']['chat_model'] = alt
+                logger.warning(f"Consider using '{alt}' instead")
 
     return results
 

@@ -104,6 +104,30 @@ func TestRunActionQueryPrintsTheAnswer(t *testing.T) {
 	}
 }
 
+func TestRunActionQuerySendsChatBackend(t *testing.T) {
+	var body api.QueryRequest
+	client := stubClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"response": "42", "chunks": []any{}})
+	})
+
+	var out bytes.Buffer
+	err := RunAction(context.Background(), client, ActionRequest{
+		Action:      ActionQuery,
+		Query:       "what?",
+		TopK:        5,
+		ChatBackend: "muse-glimmer",
+	}, &out)
+	if err != nil {
+		t.Fatalf("RunAction: %v", err)
+	}
+	if body.ChatBackend != "muse-glimmer" {
+		t.Fatalf("chat_backend was not sent: %+v", body)
+	}
+}
+
 func TestRunActionQueryJSON(t *testing.T) {
 	client := stubClient(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"response": "json answer", "chunks": []any{}})

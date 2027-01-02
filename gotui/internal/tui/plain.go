@@ -81,14 +81,15 @@ func StartServiceIfRequested(ctx context.Context, settings session.Settings, pas
 
 // ActionRequest is a scripted, non-interactive request.
 type ActionRequest struct {
-	Action    string
-	Query     string
-	TopK      int
-	MinSim    float64
-	DocID     string
-	Path      string
-	Confirmed bool
-	JSON      bool
+	Action      string
+	Query       string
+	TopK        int
+	MinSim      float64
+	DocID       string
+	Path        string
+	Confirmed   bool
+	JSON        bool
+	ChatBackend string
 }
 
 // RunAction executes a scripted request and writes its result.
@@ -109,6 +110,7 @@ func RunAction(ctx context.Context, client *api.Client, req ActionRequest, out i
 			Query:         req.Query,
 			TopK:          req.TopK,
 			MinSimilarity: req.MinSim,
+			ChatBackend:   req.ChatBackend,
 		})
 		if err != nil {
 			return err
@@ -167,6 +169,9 @@ func RunAction(ctx context.Context, client *api.Client, req ActionRequest, out i
 		}
 		fmt.Fprintf(out, "healthy=%t database=%s ollama=%s\n", status.Healthy,
 			status.Database.Status, status.Ollama.Status)
+		if status.Chat != nil {
+			fmt.Fprintf(out, "chat=%s - %s\n", status.Chat.Status, status.Chat.Message)
+		}
 		return nil
 	}
 
@@ -188,6 +193,9 @@ func runStatusAction(ctx context.Context, client *api.Client, req ActionRequest,
 	fmt.Fprintf(out, "healthy      %t\n", status.Healthy)
 	fmt.Fprintf(out, "database     %s - %s\n", status.Database.Status, status.Database.Message)
 	fmt.Fprintf(out, "ollama       %s - %s\n", status.Ollama.Status, status.Ollama.Message)
+	if status.Chat != nil {
+		fmt.Fprintf(out, "chat         %s - %s\n", status.Chat.Status, status.Chat.Message)
+	}
 	fmt.Fprintf(out, "documents    %d\n", stats.TotalDocuments)
 	fmt.Fprintf(out, "vectors      %d\n", stats.TotalVectors)
 	fmt.Fprintf(out, "tokens       %d\n", stats.TotalTokens)

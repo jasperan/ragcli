@@ -2,6 +2,7 @@
 
 from typing import List, Dict, Optional
 from ..core.embedding import generate_response
+from ..core.chat import get_chat_model
 from ..utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -19,7 +20,7 @@ Standalone question:"""
 class QueryRewriter:
     def __init__(self, config: dict):
         self.config = config
-        self.model = config["ollama"]["chat_model"]
+        self.model = get_chat_model(config)
 
     def _is_likely_standalone(self, query: str) -> bool:
         referential_words = {"it", "its", "they", "them", "their", "this", "that", "those", "these"}

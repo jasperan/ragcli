@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
+from ragcli.core.chat import config_with_chat_backend, get_chat_model
 from ragcli.core.embedding import generate_embedding
 from ragcli.core.rag_engine import ask_query
 from ragcli.database.vector_ops import get_embedding_graph, get_query_graph
@@ -32,6 +33,8 @@ async def _stream_query(request: QueryRequest, req: Request, cfg: dict):
     """SSE generator for streaming query responses."""
     from ragcli.core.rag_engine import search_chunks as _sc, build_prompt as _bp
     from ragcli.core.embedding import generate_response as _gr
+
+    cfg = config_with_chat_backend(cfg, request.chat_backend)
 
     # Run the synchronous DB search in a thread so the event loop isn't blocked.
     # The connection is acquired and released entirely within the thread.
@@ -66,7 +69,7 @@ async def _stream_query(request: QueryRequest, req: Request, cfg: dict):
         ]
         yield f"event: chunks\ndata: {_json.dumps(chunk_data)}\n\n"
 
-        model = cfg.get("ollama", {}).get("chat_model", "gemma3:270m")
+        model = get_chat_model(cfg)
         messages = _bp(request.query, chunks, cfg)
         for token in _gr(messages, model, cfg, stream=True):
             yield f"event: token\ndata: {_json.dumps({'token': token})}\n\n"
@@ -102,6 +105,7 @@ async def query_endpoint(request: QueryRequest, req: Request, cfg: dict = Depend
             stream=False,
             include_embeddings=request.include_embeddings,
             session_id=request.session_id,
+            chat_backend=request.chat_backend,
         )
 
         chunks = [

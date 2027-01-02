@@ -18,6 +18,20 @@ ollama:
     - "mxbai-embed-large"
   timeout: 30                         # API timeout in seconds
 
+# Chat backend
+# The default "ollama" keeps using ollama.chat_model above. Set backend to
+# "muse-glimmer" to use the preconfigured Muse-Glimmer option, which needs its
+# own OpenAI-compatible server (ExLlamaV3 through TabbyAPI, about 8.7 GB of
+# free GPU memory): https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR
+# Embeddings and model downloads stay with Ollama.
+chat:
+  backend: "${RAGCLI_CHAT_BACKEND:-ollama}"   # ollama | muse-glimmer
+  base_url: "${MUSE_GLIMMER_BASE_URL:-http://127.0.0.1:8020/v1}"
+  model: "muse-glimmer"
+  timeout: 600                        # seconds; a hard question took 52-152 s
+  max_tokens: 4096                    # thinking counts against this; keep 4096 or more
+  reasoning_effort: "low"             # low | medium | high | xhigh
+
 
 # Document Processing
 documents:

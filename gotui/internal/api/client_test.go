@@ -136,6 +136,56 @@ func TestQuerySendsServerShapedBody(t *testing.T) {
 	}
 }
 
+func TestQuerySendsChatBackendOverride(t *testing.T) {
+	var body QueryRequest
+	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		writeJSON(t, w, map[string]any{"response": "42", "chunks": []any{}})
+	})
+
+	if _, err := client.Query(context.Background(), QueryRequest{
+		Query:         "what?",
+		TopK:          5,
+		MinSimilarity: 0.5,
+		ChatBackend:   "muse-glimmer",
+	}); err != nil {
+		t.Fatalf("Query: %v", err)
+	}
+	if body.ChatBackend != "muse-glimmer" {
+		t.Fatalf("chat_backend was not sent: %+v", body)
+	}
+}
+
+func TestModelsDecodesChatOptions(t *testing.T) {
+	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(t, w, map[string]any{
+			"embedding_models":        []any{},
+			"chat_models":             []any{},
+			"current_embedding_model": "nomic-embed-text",
+			"current_chat_model":      "muse-glimmer",
+			"current_chat_backend":    "muse-glimmer",
+			"chat_options": []map[string]any{{
+				"id": "muse-glimmer", "label": "Muse-Glimmer", "model": "muse-glimmer",
+				"backend": "openai_compatible", "base_url": "http://127.0.0.1:8020/v1",
+				"available": true, "current": true, "detail": "own server",
+			}},
+		})
+	})
+
+	models, err := client.Models(context.Background())
+	if err != nil {
+		t.Fatalf("Models: %v", err)
+	}
+	if models.CurrentChatBackend != "muse-glimmer" || len(models.ChatOptions) != 1 {
+		t.Fatalf("unexpected models response %+v", models)
+	}
+	if models.ChatOptions[0].ID != "muse-glimmer" || !models.ChatOptions[0].Available {
+		t.Fatalf("unexpected chat option %+v", models.ChatOptions[0])
+	}
+}
+
 func TestDeleteEscapesTheDocumentID(t *testing.T) {
 	var escpath string
 	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {

@@ -2,6 +2,7 @@
 
 from typing import List, Dict, Optional
 from ..core.embedding import generate_response
+from ..core.chat import get_chat_model
 from ..utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -17,7 +18,7 @@ Summary:"""
 class ContextManager:
     def __init__(self, config: dict):
         self.config = config
-        self.model = config["ollama"]["chat_model"]
+        self.model = get_chat_model(config)
         self.summarize_every = config.get("memory", {}).get("summarize_every", 5)
 
     def should_summarize(self, turn_count: int) -> bool:

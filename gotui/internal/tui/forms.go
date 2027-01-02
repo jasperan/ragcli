@@ -24,6 +24,13 @@ var SimilarityLevels = []huh.Option[string]{
 	huh.NewOption("0.90 - near-exact", "0.90"),
 }
 
+// ChatBackendChoices are the chat backends the query form can request.
+var ChatBackendChoices = []huh.Option[string]{
+	huh.NewOption("Use server default (config chat.backend)", ""),
+	huh.NewOption("Ollama (configured chat model)", "ollama"),
+	huh.NewOption("Muse-Glimmer (own server, OpenAI-compatible)", "muse-glimmer"),
+}
+
 // ConnectAnswers are the connection form's values.
 type ConnectAnswers struct {
 	BaseURL        string
@@ -196,6 +203,7 @@ func MenuForm(choice *string, serviceURL string) *huh.Form {
 // QueryAnswers are the query form's values.
 type QueryAnswers struct {
 	Question          string
+	ChatBackend       string
 	TopK              string
 	MinSimilarity     string
 	IncludeEmbeddings bool
@@ -310,6 +318,12 @@ func queryFields(answers *QueryAnswers, singleLineQuestion bool) []huh.Field {
 			Title("Include chunk embeddings?").
 			Description("Large payload; only useful for inspection.").
 			Value(&answers.IncludeEmbeddings),
+
+		huh.NewSelect[string]().
+			Title("Chat model").
+			Description("Server default follows chat.backend; Muse-Glimmer needs its own server.").
+			Options(ChatBackendChoices...).
+			Value(&answers.ChatBackend),
 	}
 }
 
